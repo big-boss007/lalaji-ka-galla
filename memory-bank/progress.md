@@ -73,6 +73,7 @@ The Memory Bank documentation is established. The "Hello World" SvelteKit applic
     *   Added new "Diagnostics" screen with options to create test data (with consistent denominations) and flush all data (with double confirmation); updated store and Navbar.
     *   Corrected Summary screen logic to accurately account for debit transactions in denomination totals.
     *   Completed major testing phase: All features and UI elements tested, mobile scrolling issue resolved, and "Apple-quality" aesthetic review finalized.
+    *   Implemented optional User Authentication screen (`/user`) with mobile number & hardcoded OTP login, logout, and mock data sync functionality; created `userSession` store. Refined login form UI (removed instruction, removed HTML `pattern` validation, ensured consistent input styling).
 
 ## What's Left to Build (High-Level Overview) - At this reverted state
 
