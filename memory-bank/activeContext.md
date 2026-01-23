@@ -147,7 +147,21 @@ Finalizing UI refinements and ensuring application stability.
     *   Fixed Svelte cyclical dependency issue in reactive declarations.
     *   Fixed transaction type mismatch (changed 'credit'/'debit' to 'add'/'subtract').
     *   Successfully deployed to production.
-31. **Next Development Step:**
+31. **Categories Feature Implemented:**
+    *   Created 8 fixed categories: Food, Transport, Income, Entertainment, Healthcare, Shopping, Utilities, Misc.
+    *   Created `categories.js` constant with predefined categories (emoji, color).
+    *   Created `categorySuggestions.js` utility for keyword-based category suggestions.
+    *   Created `categoryGrouping.js` utility for category-based grouping in Month screen.
+    *   Created `CategoryChips.svelte` component for category selection (horizontal chips with tap interaction).
+    *   Added Category field to TransactionForm on Home screen with AI/ML suggestions (highlighted chip on blur).
+    *   Added Category field to EditTransactionModal for editing existing transactions.
+    *   Updated Month screen with tabs: "By Description" (existing) and "By Category" (new).
+    *   "By Category" view shows transactions grouped by category with same structure as "By Description".
+    *   Updated transactions store to support `categoryId` field.
+    *   Updated Excel export to include "Category" column.
+    *   Updated Excel/CSV import to handle category (match by name, skip if not found).
+    *   Category is optional - uncategorized transactions treated as "Misc" in display.
+32. **Next Development Step:**
     *   Address missing PWA icons.
     *   Consider any final minor adjustments or documentation updates.
 

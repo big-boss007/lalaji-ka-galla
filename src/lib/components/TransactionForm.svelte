@@ -1,9 +1,13 @@
 <script>
   import { transactions } from '$lib/stores/transactions.js';
+  import CategoryChips from './CategoryChips.svelte';
+  import { suggestCategory } from '$lib/utils/categorySuggestions.js';
 
   let amountInput = ''; // Store raw input for amount
   let date = new Date().toISOString().split('T')[0]; // Default to today
   let description = '';
+  let selectedCategoryId = null;
+  let suggestedCategoryId = null;
   let formError = '';
   let denominationError = '';
 
@@ -181,6 +185,7 @@
       type,
       date,
       description,
+      categoryId: selectedCategoryId,
       denom500: d500,
       denom200: d200,
       denom100: d100,
@@ -189,6 +194,8 @@
     // Reset form
     amountInput = '';
     description = '';
+    selectedCategoryId = null;
+    suggestedCategoryId = null;
     denom500Qty = '';
     denom200Qty = '';
     denom100Qty = '';
@@ -199,6 +206,25 @@
 
   // Basic input formatting for Indian commas (simplified)
   // A more robust solution might involve a dedicated input masking library
+
+  // Category suggestion with debounce for better UX
+  let suggestionTimeout = null;
+
+  function handleDescriptionInput() {
+    // Clear previous timeout
+    if (suggestionTimeout) {
+      clearTimeout(suggestionTimeout);
+    }
+
+    // Debounce suggestion - trigger after user stops typing for 500ms
+    suggestionTimeout = setTimeout(() => {
+      if (description && description.trim()) {
+        suggestedCategoryId = suggestCategory(description);
+      } else {
+        suggestedCategoryId = null;
+      }
+    }, 500);
+  }
   /**
    * Formats the amount input with Indian comma style as the user types.
    * @param {Event & { currentTarget: HTMLInputElement }} event - The input event.
@@ -281,8 +307,10 @@
 
   <div class="form-group">
     <label for="description">Description</label>
-    <input type="text" id="description" bind:value={description} placeholder="e.g., Groceries" />
+    <input type="text" id="description" bind:value={description} on:input={handleDescriptionInput} placeholder="e.g., Groceries" />
   </div>
+
+  <CategoryChips bind:selectedCategoryId bind:suggestedCategoryId />
 
   <div class="denominations-section form-group">
     <h4>Denominations</h4>

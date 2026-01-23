@@ -2,18 +2,56 @@
   import { transactions } from '$lib/stores/transactions.js';
   import { formatInr } from '$lib/utils/formatInr.js';
   import { groupTransactionsByMonth, paginateMonths } from '$lib/utils/monthGrouping.js';
+  import { groupTransactionsByCategory } from '$lib/utils/categoryGrouping.js';
+  import { getCategoryById } from '$lib/constants/categories.js';
 
   const MONTHS_PER_PAGE = 3;
   let currentPage = 1;
+  let activeTab = 'description'; // 'description' or 'category'
+  let errorMessage = '';
 
   // Group transactions by month
   $: monthlyData = groupTransactionsByMonth($transactions);
 
-  // Calculate total pages directly from monthly data
-  $: totalPages = Math.ceil(monthlyData.length / MONTHS_PER_PAGE);
+  // Group transactions by category for each month - with error handling
+  $: monthlyDataByCategory = (() => {
+    try {
+      if (monthlyData && monthlyData.length > 0) {
+        return monthlyData.map(month => {
+          try {
+            return {
+              ...month,
+              categoryGroups: groupTransactionsByCategory(month.transactions || [])
+            };
+          } catch (e) {
+            console.error('Error grouping by category for month:', month, e);
+            return { ...month, categoryGroups: [] };
+          }
+        });
+      }
+      return [];
+    } catch (e) {
+      console.error('Error in monthlyDataByCategory:', e);
+      errorMessage = 'Error loading category view';
+      return [];
+    }
+  })();
 
-  // Paginate the monthly data
-  $: paginatedData = paginateMonths(monthlyData, currentPage, MONTHS_PER_PAGE);
+  // Calculate total pages directly from monthly data
+  $: totalPages = monthlyData ? Math.ceil(monthlyData.length / MONTHS_PER_PAGE) : 0;
+
+  // Paginate the monthly data - with error handling
+  $: paginatedData = (() => {
+    try {
+      const dataToPaginate = activeTab === 'description' ? (monthlyData || []) : (monthlyDataByCategory || []);
+      const result = paginateMonths(dataToPaginate, currentPage, MONTHS_PER_PAGE);
+      return result;
+    } catch (e) {
+      console.error('Error paginating data:', e);
+      errorMessage = 'Error loading data';
+      return { months: [], currentPage: 1, totalPages: 0 };
+    }
+  })();
 
   // Reset to page 1 if transactions change significantly
   $: if ($transactions && currentPage > totalPages && totalPages > 0) {
@@ -33,6 +71,12 @@
       currentPage--;
     }
   }
+
+  function setTab(tab) {
+    activeTab = tab;
+    currentPage = 1; // Reset to page 1 when switching tabs
+    errorMessage = '';
+  }
 </script>
 
 <svelte:head>
@@ -44,62 +88,140 @@
 </div>
 
 <div class="month-page-container card">
-  {#if monthlyData.length === 0}
+  {#if errorMessage}
+    <p class="error-message">{errorMessage}</p>
+  {:else if monthlyData.length === 0}
     <p class="no-transactions">No txns recorded yet.</p>
   {:else}
-    {#each paginatedData.months as month (month.monthKey)}
-      <div class="month-section">
-        <!-- Month Header -->
-        <div class="month-header">
-          <h2>{month.monthLabel}</h2>
-          <div class="month-stats">
-            <span class="net-change" class:positive={month.netChange > 0} class:negative={month.netChange < 0}>
-              Net: {month.netChange >= 0 ? '+' : ''}₹{formatInr(Math.abs(month.netChange))}
-            </span>
-            <span class="bullet">•</span>
-            <span class="transaction-count">{month.transactionCount} txn{month.transactionCount !== 1 ? 's' : ''}</span>
+    <!-- Tabs -->
+    <div class="tabs-container">
+      <button
+        class="tab-button"
+        class:active={activeTab === 'description'}
+        on:click={() => setTab('description')}
+      >
+        By Description
+      </button>
+      <button
+        class="tab-button"
+        class:active={activeTab === 'category'}
+        on:click={() => setTab('category')}
+      >
+        By Category
+      </button>
+    </div>
+
+    {#if activeTab === 'description'}
+      {#each paginatedData.months as month (month.monthKey)}
+        <div class="month-section">
+          <!-- Month Header -->
+          <div class="month-header">
+            <h2>{month.monthLabel}</h2>
+            <div class="month-stats">
+              <span class="net-change" class:positive={month.netChange > 0} class:negative={month.netChange < 0}>
+                Net: {month.netChange >= 0 ? '+' : ''}₹{formatInr(Math.abs(month.netChange))}
+              </span>
+              <span class="bullet">•</span>
+              <span class="transaction-count">{month.transactionCount} txn{month.transactionCount !== 1 ? 's' : ''}</span>
+            </div>
           </div>
+
+          <!-- By Description View -->
+          <!-- Credits Section -->
+          {#if month.credits}
+            <div class="type-section credits-section">
+              <h3 class="type-header">
+                Credits: ₹{formatInr(month.credits.total)}
+                <span class="count">({month.credits.count} txn{month.credits.count !== 1 ? 's' : ''})</span>
+              </h3>
+              <ul class="description-list">
+                {#each month.credits.descriptions as desc (desc.name)}
+                  <li class="description-item">
+                    <span class="description-name" class:orphan={desc.isOrphan}>{desc.name}:</span>
+                    <span class="description-amount">₹{formatInr(desc.amount)}</span>
+                    <span class="description-count">({desc.count} txn{desc.count !== 1 ? 's' : ''})</span>
+                  </li>
+                {/each}
+              </ul>
+            </div>
+          {/if}
+
+          <!-- Debits Section -->
+          {#if month.debits}
+            <div class="type-section debits-section">
+              <h3 class="type-header">
+                Debits: ₹{formatInr(month.debits.total)}
+                <span class="count">({month.debits.count} txn{month.debits.count !== 1 ? 's' : ''})</span>
+              </h3>
+              <ul class="description-list">
+                {#each month.debits.descriptions as desc (desc.name)}
+                  <li class="description-item">
+                    <span class="description-name" class:orphan={desc.isOrphan}>{desc.name}:</span>
+                    <span class="description-amount">₹{formatInr(desc.amount)}</span>
+                    <span class="description-count">({desc.count} txn{desc.count !== 1 ? 's' : ''})</span>
+                  </li>
+                {/each}
+              </ul>
+            </div>
+          {/if}
         </div>
-
-        <!-- Credits Section -->
-        {#if month.credits}
-          <div class="type-section credits-section">
-            <h3 class="type-header">
-              Credits: ₹{formatInr(month.credits.total)}
-              <span class="count">({month.credits.count} txn{month.credits.count !== 1 ? 's' : ''})</span>
-            </h3>
-            <ul class="description-list">
-              {#each month.credits.descriptions as desc (desc.name)}
-                <li class="description-item">
-                  <span class="description-name" class:orphan={desc.isOrphan}>{desc.name}:</span>
-                  <span class="description-amount">₹{formatInr(desc.amount)}</span>
-                  <span class="description-count">({desc.count} txn{desc.count !== 1 ? 's' : ''})</span>
-                </li>
-              {/each}
-            </ul>
+      {/each}
+    {:else}
+      {#each paginatedData.months as month (month.monthKey)}
+        <div class="month-section">
+          <!-- Month Header -->
+          <div class="month-header">
+            <h2>{month.monthLabel}</h2>
+            <div class="month-stats">
+              <span class="net-change" class:positive={month.netChange > 0} class:negative={month.netChange < 0}>
+                Net: {month.netChange >= 0 ? '+' : ''}₹{formatInr(Math.abs(month.netChange))}
+              </span>
+              <span class="bullet">•</span>
+              <span class="transaction-count">{month.transactionCount} txn{month.transactionCount !== 1 ? 's' : ''}</span>
+            </div>
           </div>
-        {/if}
 
-        <!-- Debits Section -->
-        {#if month.debits}
-          <div class="type-section debits-section">
-            <h3 class="type-header">
-              Debits: ₹{formatInr(month.debits.total)}
-              <span class="count">({month.debits.count} txn{month.debits.count !== 1 ? 's' : ''})</span>
-            </h3>
-            <ul class="description-list">
-              {#each month.debits.descriptions as desc (desc.name)}
-                <li class="description-item">
-                  <span class="description-name" class:orphan={desc.isOrphan}>{desc.name}:</span>
-                  <span class="description-amount">₹{formatInr(desc.amount)}</span>
-                  <span class="description-count">({desc.count} txn{desc.count !== 1 ? 's' : ''})</span>
-                </li>
-              {/each}
-            </ul>
-          </div>
-        {/if}
-      </div>
-    {/each}
+          <!-- By Category View -->
+          <!-- Credits Section -->
+          {#if month.categoryGroups?.credits}
+            <div class="type-section credits-section">
+              <h3 class="type-header">
+                Credits: ₹{formatInr(month.categoryGroups.credits.total)}
+                <span class="count">({month.categoryGroups.credits.count} txn{month.categoryGroups.credits.count !== 1 ? 's' : ''})</span>
+              </h3>
+              <ul class="description-list">
+                {#each month.categoryGroups.credits.categories as category}
+                  <li class="description-item">
+                    <span class="description-name">{category.category.name}:</span>
+                    <span class="description-amount">₹{formatInr(category.total)}</span>
+                    <span class="description-count">({category.transactionCount} txn{category.transactionCount !== 1 ? 's' : ''})</span>
+                  </li>
+                {/each}
+              </ul>
+            </div>
+          {/if}
+
+          <!-- Debits Section -->
+          {#if month.categoryGroups?.debits}
+            <div class="type-section debits-section">
+              <h3 class="type-header">
+                Debits: ₹{formatInr(month.categoryGroups.debits.total)}
+                <span class="count">({month.categoryGroups.debits.count} txn{month.categoryGroups.debits.count !== 1 ? 's' : ''})</span>
+              </h3>
+              <ul class="description-list">
+                {#each month.categoryGroups.debits.categories as category}
+                  <li class="description-item">
+                    <span class="description-name">{category.category.name}:</span>
+                    <span class="description-amount">₹{formatInr(category.total)}</span>
+                    <span class="description-count">({category.transactionCount} txn{category.transactionCount !== 1 ? 's' : ''})</span>
+                  </li>
+                {/each}
+              </ul>
+            </div>
+          {/if}
+        </div>
+      {/each}
+    {/if}
 
     <!-- Pagination Controls -->
     {#if totalPages > 1}
@@ -137,6 +259,39 @@
     color: #8e8e93;
     padding: 30px 0;
     font-style: italic;
+  }
+
+  /* Tabs */
+  .tabs-container {
+    display: flex;
+    gap: 0;
+    margin-bottom: 24px;
+    border-bottom: 2px solid #e0e0e0;
+  }
+
+  .tab-button {
+    flex: 1;
+    padding: 12px 16px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-size: 1rem;
+    font-weight: 500;
+    color: #8e8e93;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-bottom: -2px;
+  }
+
+  .tab-button:hover {
+    color: #1c1c1e;
+    background-color: #f5f5f7;
+  }
+
+  .tab-button.active {
+    color: #007aff;
+    border-bottom-color: #007aff;
+    font-weight: 600;
   }
 
   /* Month Section */
@@ -177,11 +332,11 @@
   }
 
   .net-change.positive {
-    color: #34c759; /* iOS green */
+    color: #34c759;
   }
 
   .net-change.negative {
-    color: #ff3b30; /* iOS red */
+    color: #ff3b30;
   }
 
   .bullet {
@@ -212,6 +367,46 @@
 
   .type-header .count {
     font-weight: 400;
+    color: #8e8e93;
+    font-size: 0.95rem;
+  }
+
+  /* Category Section */
+  .category-section {
+    margin-bottom: 20px;
+  }
+
+  .category-section:last-child {
+    margin-bottom: 0;
+  }
+
+  .category-header {
+    font-size: 1.1rem;
+    color: #1c1c1e;
+    margin: 0 0 12px 0;
+    font-weight: 600;
+    padding: 10px 12px;
+    background: #f5f5f7;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .category-icon {
+    font-size: 1.2rem;
+  }
+
+  .category-name {
+    flex: 1;
+  }
+
+  .category-total {
+    font-weight: 600;
+    color: #1c1c1e;
+  }
+
+  .category-count {
     color: #8e8e93;
     font-size: 0.95rem;
   }
@@ -290,7 +485,8 @@
       font-size: 1.3rem;
     }
 
-    .type-header {
+    .type-header,
+    .category-header {
       font-size: 1rem;
     }
 
@@ -300,6 +496,20 @@
 
     .description-item {
       font-size: 0.95rem;
+    }
+
+    .tabs-container {
+      flex-direction: column;
+    }
+
+    .tab-button {
+      border-bottom: 1px solid #e0e0e0;
+      margin-bottom: 0;
+    }
+
+    .tab-button.active {
+      border-bottom: 2px solid #007aff;
+      background-color: #f0f8ff;
     }
   }
 </style>

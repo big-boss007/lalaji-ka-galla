@@ -50,6 +50,7 @@ export function groupTransactionsByMonth(transactions) {
 			monthLabel: month.monthLabel,
 			netChange,
 			transactionCount: month.transactions.length,
+			transactions: month.transactions, // Preserve raw transactions for category grouping
 			credits: credits.length > 0 ? groupByDescription(credits) : null,
 			debits: debits.length > 0 ? groupByDescription(debits) : null
 		};

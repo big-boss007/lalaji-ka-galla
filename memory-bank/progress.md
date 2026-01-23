@@ -1,8 +1,8 @@
 # Project Progress: Lalaji Ka Galla
 
-## Current Status: Month Screen Complete (Est. 92% Complete)
+## Current Status: Categories Feature Complete (Est. 95% Complete)
 
-The Memory Bank documentation is established. The "Hello World" SvelteKit application was successfully created and verified. The main project, "Lalaji Ka Galla", has been initialized. Core functionality for the Home Screen and the "Modify Entries" screen (CRUD, Excel download) are implemented. Basic PWA features are set up. Recent work included implementing the Month screen with hierarchical transaction grouping and deploying to production.
+The Memory Bank documentation is established. The "Hello World" SvelteKit application was successfully created and verified. The main project, "Lalaji Ka Galla", has been initialized. Core functionality for the Home Screen and the "Modify Entries" screen (CRUD, Excel download) are implemented. Basic PWA features are set up. Recent work included implementing the Categories feature with AI/ML suggestions and category-based grouping in the Month screen.
 
 ## What Works
 
@@ -88,6 +88,20 @@ The Memory Bank documentation is established. The "Hello World" SvelteKit applic
         *   Fixed Svelte cyclical dependency error in reactive declarations.
         *   Fixed transaction type mismatch (updated to use 'add'/'subtract' instead of 'credit'/'debit').
         *   Successfully deployed to production repository.
+    *   **Implemented Categories Feature:**
+        *   Created 8 fixed categories: Food, Transport, Income, Entertainment, Healthcare, Shopping, Utilities, Misc.
+        *   Created `categories.js` constant with predefined categories (emoji, color).
+        *   Created `categorySuggestions.js` utility for keyword-based category suggestions.
+        *   Created `categoryGrouping.js` utility for category-based grouping in Month screen.
+        *   Created `CategoryChips.svelte` component for category selection (horizontal chips with tap interaction).
+        *   Added Category field to TransactionForm on Home screen with AI/ML suggestions (highlighted chip on blur).
+        *   Added Category field to EditTransactionModal for editing existing transactions.
+        *   Updated Month screen with tabs: "By Description" (existing) and "By Category" (new).
+        *   "By Category" view shows transactions grouped by category with same structure as "By Description".
+        *   Updated transactions store to support `categoryId` field.
+        *   Updated Excel export to include "Category" column.
+        *   Updated Excel/CSV import to handle category (match by name, skip if not found).
+        *   Category is optional - uncategorized transactions treated as "Misc" in display.
 
 ## What's Left to Build (High-Level Overview) - At this reverted state
 

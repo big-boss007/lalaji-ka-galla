@@ -2,6 +2,8 @@
   import { createEventDispatcher } from 'svelte';
   import { transactions } from '$lib/stores/transactions.js';
   import { formatInr } from '$lib/utils/formatInr.js';
+  import CategoryChips from './CategoryChips.svelte';
+  import { suggestCategory } from '$lib/utils/categorySuggestions.js';
 
   /**
    * @typedef {import('$lib/stores/transactions.js').Transaction} Transaction
@@ -14,13 +16,15 @@
   let amountInput = '';
   let date = '';
   let description = '';
+  let selectedCategoryId = null;
+  let suggestedCategoryId = null;
   let type = 'add';
-  
+
   // Denomination state
   let denom500Qty = '';
   let denom200Qty = '';
   let denom100Qty = '';
-  
+
   let formError = '';
   let denominationError = '';
 
@@ -30,12 +34,14 @@
   $: if (transactionToEdit) {
     date = transactionToEdit.date;
     description = transactionToEdit.description || '';
+    selectedCategoryId = transactionToEdit.categoryId || null;
+    suggestedCategoryId = null;
     type = transactionToEdit.type;
-    
+
     denom500Qty = transactionToEdit.denom500 ? String(transactionToEdit.denom500) : '';
     denom200Qty = transactionToEdit.denom200 ? String(transactionToEdit.denom200) : '';
     denom100Qty = transactionToEdit.denom100 ? String(transactionToEdit.denom100) : '';
-    
+
     formError = '';
     denominationError = '';
 
@@ -54,10 +60,12 @@
     }
     autoCalculateDenominations(initialNumericAmount);
 
-  } else { 
+  } else {
     amountInput = '';
     date = '';
     description = '';
+    selectedCategoryId = null;
+    suggestedCategoryId = null;
     type = 'add';
     denom500Qty = '';
     denom200Qty = '';
@@ -192,6 +200,25 @@
     else if (denomToReset === 100) { denom100Qty = ''; validateDenominations(); }
   }
 
+  // Category suggestion with debounce for better UX
+  let suggestionTimeout = null;
+
+  function handleDescriptionInput() {
+    // Clear previous timeout
+    if (suggestionTimeout) {
+      clearTimeout(suggestionTimeout);
+    }
+
+    // Debounce suggestion - trigger after user stops typing for 500ms
+    suggestionTimeout = setTimeout(() => {
+      if (description && description.trim()) {
+        suggestedCategoryId = suggestCategory(description);
+      } else {
+        suggestedCategoryId = null;
+      }
+    }, 500);
+  }
+
   function handleSubmit() {
     formError = '';
     validateDenominations();
@@ -216,6 +243,7 @@
       amount: Math.floor(parsedAmount),
       date,
       description,
+      categoryId: selectedCategoryId,
       type: /** @type {'add' | 'subtract'} */ (type),
       denom500: d500,
       denom200: d200,
@@ -270,8 +298,10 @@
       </div>
       <div class="form-group">
         <label for="edit-description">Description</label>
-        <input type="text" id="edit-description" bind:value={description} />
+        <input type="text" id="edit-description" bind:value={description} on:input={handleDescriptionInput} />
       </div>
+
+      <CategoryChips bind:selectedCategoryId bind:suggestedCategoryId />
 
       <div class="denominations-section form-group">
         <h4>Denominations</h4>
