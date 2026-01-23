@@ -45,7 +45,7 @@
 
 <div class="month-page-container card">
   {#if monthlyData.length === 0}
-    <p class="no-transactions">No transactions recorded yet.</p>
+    <p class="no-transactions">No txns recorded yet.</p>
   {:else}
     {#each paginatedData.months as month (month.monthKey)}
       <div class="month-section">
@@ -57,7 +57,7 @@
               Net: {month.netChange >= 0 ? '+' : ''}₹{formatInr(Math.abs(month.netChange))}
             </span>
             <span class="bullet">•</span>
-            <span class="transaction-count">{month.transactionCount} transaction{month.transactionCount !== 1 ? 's' : ''}</span>
+            <span class="transaction-count">{month.transactionCount} txn{month.transactionCount !== 1 ? 's' : ''}</span>
           </div>
         </div>
 
@@ -66,14 +66,14 @@
           <div class="type-section credits-section">
             <h3 class="type-header">
               Credits: ₹{formatInr(month.credits.total)}
-              <span class="count">({month.credits.count} transaction{month.credits.count !== 1 ? 's' : ''})</span>
+              <span class="count">({month.credits.count} txn{month.credits.count !== 1 ? 's' : ''})</span>
             </h3>
             <ul class="description-list">
               {#each month.credits.descriptions as desc (desc.name)}
                 <li class="description-item">
                   <span class="description-name" class:orphan={desc.isOrphan}>{desc.name}:</span>
                   <span class="description-amount">₹{formatInr(desc.amount)}</span>
-                  <span class="description-count">({desc.count} transaction{desc.count !== 1 ? 's' : ''})</span>
+                  <span class="description-count">({desc.count} txn{desc.count !== 1 ? 's' : ''})</span>
                 </li>
               {/each}
             </ul>
@@ -85,14 +85,14 @@
           <div class="type-section debits-section">
             <h3 class="type-header">
               Debits: ₹{formatInr(month.debits.total)}
-              <span class="count">({month.debits.count} transaction{month.debits.count !== 1 ? 's' : ''})</span>
+              <span class="count">({month.debits.count} txn{month.debits.count !== 1 ? 's' : ''})</span>
             </h3>
             <ul class="description-list">
               {#each month.debits.descriptions as desc (desc.name)}
                 <li class="description-item">
                   <span class="description-name" class:orphan={desc.isOrphan}>{desc.name}:</span>
                   <span class="description-amount">₹{formatInr(desc.amount)}</span>
-                  <span class="description-count">({desc.count} transaction{desc.count !== 1 ? 's' : ''})</span>
+                  <span class="description-count">({desc.count} txn{desc.count !== 1 ? 's' : ''})</span>
                 </li>
               {/each}
             </ul>
