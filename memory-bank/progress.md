@@ -55,14 +55,14 @@ The Memory Bank documentation is established. The "Hello World" SvelteKit applic
     *   Normalized "Denominations" heading style and updated required field indicators (asterisks) in `TransactionForm.svelte`.
     *   Top-aligned amount display in transaction lists (`TransactionItem.svelte` and `AdminTransactionItem.svelte`).
     *   Implemented mobile-only shrinking navbar on scroll, including fine-tuning hamburger icon vertical position with `position: relative`.
-    *   Added new "Summary" screen:
+    *   Added new "Galla" screen:
         *   Displays "Total Value from Declared Denominations" at the top using `BalanceDisplay`.
         *   Shows denomination breakdown (bundles & loose notes) based on user-entered transaction denominations.
         *   Refined layout: removed redundant page title and totals from within the card, updated section labels to include total values.
         *   Updated individual bundle/loose note line items to display their own total value.
         *   **Amounts in section subtitles and list items are now right-aligned using CSS Grid, with optimized whitespace and removed trailing hyphens.**
     *   Added new "About" screen with descriptive application content.
-    *   Updated Navbar to include "Summary" and "About" links.
+    *   Updated Navbar to include "Galla" and "About" links.
     *   Updated "Modify Entries" screen to have a main screen title ("Modify Entries") and a card title ("All Transactions").
     *   Enhanced "Edit Transaction" modal:
         *   Allows adding/editing denomination details.
@@ -71,20 +71,20 @@ The Memory Bank documentation is established. The "Hello World" SvelteKit applic
         *   **CTA buttons ("Save Changes", "Cancel") are now horizontally centered and fluid.**
     *   Updated "About" screen: Moved title "About This App" outside the main content card and restyled for consistency.
     *   Added new "Diagnostics" screen with options to create test data (with consistent denominations) and flush all data (with double confirmation); updated store and Navbar.
-    *   Corrected Summary screen logic to accurately account for debit transactions in denomination totals.
+    *   Corrected Galla screen logic to accurately account for debit transactions in denomination totals.
     *   Completed major testing phase: All features and UI elements tested, mobile scrolling issue resolved, and "Apple-quality" aesthetic review finalized.
     *   Implemented optional User Authentication screen (`/user`) with mobile number & hardcoded OTP login, logout, and mock data sync functionality; created `userSession` store. Refined login form UI (removed instruction, removed HTML `pattern` validation, ensured consistent input styling).
     *   **Implemented Month Screen (`/month`):**
         *   Created new route with three-level hierarchical grouping (Month → Credit/Debit → Description).
         *   Developed `monthGrouping.js` utility for data transformation and aggregation.
-        *   Summary-only view showing aggregated totals at description level (no individual transactions).
+        *   Galla-only view showing aggregated totals at description level (no individual transactions).
         *   Month headers display net change (color-coded green for positive, red for negative) and transaction count.
         *   Credits/Debits sections show totals and counts, hidden when empty.
         *   Description groups sorted by total amount (highest to lowest).
         *   Empty descriptions labeled as "Orphan" and placed at bottom of lists.
         *   Month-based pagination (3 months per page) with Previous/Next navigation.
         *   Static display with no interactive elements.
-        *   Added "Month" link to Navbar after Summary.
+        *   Added "Month" link to Navbar after Galla.
         *   Fixed Svelte cyclical dependency error in reactive declarations.
         *   Fixed transaction type mismatch (updated to use 'add'/'subtract' instead of 'credit'/'debit').
         *   Successfully deployed to production repository.

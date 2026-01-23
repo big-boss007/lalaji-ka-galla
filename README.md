@@ -9,7 +9,7 @@ Lalaji Ka Galla is a simple and intuitive digital ledger designed for small busi
 *   **Detailed History:** View a clear, paginated list of all transactions.
 *   **Edit & Delete:** Easily correct or remove entries to maintain accurate records.
 *   **Optional Denomination Tracking:** Record quantities of ₹500, ₹200, and ₹100 notes with auto-calculation.
-*   **Insightful Summary:** View total declared denomination value and a breakdown into bundles and loose notes.
+*   **Galla:** View total declared denomination value and a breakdown into bundles and loose notes.
 *   **Export to Excel:** Download transaction history, including denominations.
 *   **Indian Rupee Formatting:** Amounts displayed in a familiar Indian comma style.
 *   **PWA Functionality:** Installable for an app-like experience with basic offline capabilities.

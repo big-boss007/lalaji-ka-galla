@@ -70,7 +70,7 @@
 </script>
 
 <svelte:head>
-  <title>Summary - Lalaji Ka Galla</title>
+  <title>Galla - Lalaji Ka Galla</title>
 </svelte:head>
 
 <BalanceDisplay balance={totalValueFromDenominations} />

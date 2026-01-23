@@ -1,6 +1,8 @@
 <script>
   import { transactions } from '$lib/stores/transactions.js';
   import { browser } from '$app/environment';
+  import { DEFAULT_CATEGORIES, getMiscCategory } from '$lib/constants/categories.js';
+  import { suggestCategory } from '$lib/utils/categorySuggestions.js';
 
   let feedbackMessage = '';
   let messageIsError = false;
@@ -21,24 +23,36 @@
 
   function createTestData() {
     const descriptions = ["Groceries", "Salary", "Rent", "Utilities", "Online Purchase", "Dinner Out", "Transport", "Miscellaneous Income", "Stationery", "Snacks", "Freelance Payment", "Stock Investment", "Mutual Fund SIP", "Tea & Coffee", "Mobile Recharge", "Internet Bill", "Books", "Gifts", "Medical Expense", "Travel Ticket"];
-    const types = ['add', 'subtract'];
-    
+
+    // Keywords that indicate income (credit) transactions
+    const incomeKeywords = ['salary', 'income', 'freelance', 'payment received', 'dividend', 'bonus', 'refund', 'interest', 'commission', 'cashback'];
+
     for (let i = 0; i < 20; i++) {
-      const type = types[Math.floor(Math.random() * types.length)];
+      const description = `${descriptions[Math.floor(Math.random() * descriptions.length)]} #${i + 1}`;
+
+      // Determine type based on description keywords
+      const lowerDesc = description.toLowerCase();
+      const isIncome = incomeKeywords.some(keyword => lowerDesc.includes(keyword));
+      const type = isIncome ? 'add' : 'subtract';
+
       // Generate a base for amount, then multiply by 100
       const rawAmountMultiplier = Math.floor(Math.random() * (type === 'add' ? 500 : 100)) + 1; // For amounts from 100 up to 50000 or 10000
-      const amount = rawAmountMultiplier * 100; 
+      const amount = rawAmountMultiplier * 100;
 
       const dateOffset = Math.floor(Math.random() * 60); // Transactions in the last 60 days
       const date = new Date(Date.now() - dateOffset * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-      
+
+      // Use ML logic to suggest category based on description, fall back to Misc
+      const suggestedCategoryId = suggestCategory(description);
+      const categoryId = suggestedCategoryId || getMiscCategory().id;
+
       let d500, d200, d100;
       d500 = d200 = d100 = undefined;
 
       // ~70% chance to add denominations for any transaction if amount > 0
-      if (amount > 0 && Math.random() > 0.3) { 
+      if (amount > 0 && Math.random() > 0.3) {
           let tempAmount = amount;
-          
+
           const calculatedD500 = Math.floor(tempAmount / 500);
           if (calculatedD500 > 0) d500 = calculatedD500;
           tempAmount %= 500;
@@ -54,12 +68,13 @@
 
       transactions.addTransaction({
         date: date,
-        description: `${descriptions[Math.floor(Math.random() * descriptions.length)]} #${i + 1}`,
+        description: description,
         amount: amount,
         type: /** @type {'add' | 'subtract'} */ (type),
         denom500: d500, // Will be undefined if not calculated or zero
         denom200: d200,
         denom100: d100,
+        categoryId: categoryId,
       });
     }
     showFeedback('20 test entries created successfully!');

@@ -9,9 +9,13 @@ Finalizing UI refinements and ensuring application stability.
 *   **Initial "Hello World" Step:** Completed.
 *   **Memory Bank Structure:** Established.
 *   **Edit Transaction Modal UI Refinement:** CTA buttons ("Save Changes", "Cancel") updated to be horizontally centered and fluid.
-*   **Summary Screen Layout Refinements:**
+*   **Galla Screen Layout Refinements:**
+
+*   Amounts in section subtitles and list items are now right-aligned using CSS Grid.
+    *   Trailing hyphens removed from descriptive text on the Galla screen.
+    *   Whitespace between descriptions and amounts optimized by constraining the galla section's width and adding column gaps.
     *   Amounts in section subtitles and list items are now right-aligned using CSS Grid.
-    *   Trailing hyphens removed from descriptive text on the Summary screen.
+    *   Trailing hyphens removed from descriptive text on the Galla screen.
     *   Whitespace between descriptions and amounts optimized by constraining the summary section's width and adding column gaps.
 
 ## Next Immediate Steps (Reflecting state *after* recent UI updates)
@@ -44,7 +48,7 @@ Finalizing UI refinements and ensuring application stability.
     *   `app.css` updated with a new global stylesheet.
 9.  **Input Formatting Refinement:**
     *   On-the-fly Indian comma formatting for amount input implemented.
-10. **UX/UI Refinements Implemented (Batch 1 & 2 - Pre-Summary/Edit Modal specific changes):**
+10. **UX/UI Refinements Implemented (Batch 1 & 2 - Pre-Galla/Edit Modal specific changes):**
     *   "Balance:" prefix removed from running balances.
     *   Admin item CTA layout adjusted.
     *   Transaction ID display removed from Admin list.
@@ -71,7 +75,7 @@ Finalizing UI refinements and ensuring application stability.
 16. **Denomination Display & Export Updates:**
     *   Excel export in "Modify Entries" now includes columns for ₹500, ₹200, ₹100 note quantities and uses "DD MMM YYYY" date format.
     *   Removed "Denominations:" prefix label from transaction lists, showing only quantities (e.g., "2x₹500").
-17. **Layout & Styling Updates (Batch 1 & 2 - Pre-Summary/Edit Modal specific changes):**
+17. **Layout & Styling Updates (Batch 1 & 2 - Pre-Galla/Edit Modal specific changes):**
     *   Footer copyright text updated to "© YYYY Marwari Solutions Inc".
     *   Home page (`+page.svelte`) content container side padding reduced to 8px.
     *   Removed global body padding from `app.css`.
@@ -87,15 +91,15 @@ Finalizing UI refinements and ensuring application stability.
     *   Implemented logic in `Navbar.svelte` to reduce its height on scroll in mobile views.
     *   Adjusted mobile menu positioning to adapt to navbar height changes.
     *   Refined hamburger menu icon by wrapping in a span and using relative positioning (`top: -5px`) for fine-tuned vertical alignment.
-21. **"Summary" Screen Implemented & Refined (Including latest layout updates):**
-    *   Created `/summary` route and `+page.svelte`.
+21. **"Galla" Screen Implemented & Refined (Including latest layout updates):**
+    *   Created `/galla` route and `+page.svelte`.
     *   Displays "Total Value from Declared Denominations" using `BalanceDisplay` component (outside the main card).
     *   Calculates and displays denomination bundles (of 100) and loose notes based on sum of user-entered denominations from all transactions (within a card).
-    *   Removed main "Summary" page title and "Total Ledger Balance" sub-heading from within the card.
+    *   Removed main "Galla" page title and "Total Ledger Balance" sub-heading from within the card.
     *   Updated "Bundles" and "Change" section labels to include their respective total monetary values.
     *   Removed the separate "Total - {value}" display from within the card as it's now shown at the top.
     *   Updated individual bundle/loose note line items to display their own total value and align amounts to the right using CSS Grid, with optimized whitespace.
-    *   Added "Summary" link to Navbar.
+    *   Added "Galla" link to Navbar.
 22. **"About" Screen Implemented:**
     *   Created `/about` route and `+page.svelte` with marketing/descriptive content.
     *   Added "About" link to Navbar.
@@ -116,7 +120,7 @@ Finalizing UI refinements and ensuring application stability.
     *   Updated `transactions.js` store with `deleteAllTransactions` method.
     *   Added "Diagnostics" link to Navbar.
     *   Refined test data generation to ensure amounts are multiples of 100 and denominations are consistent.
-27. **Summary Screen Denomination Logic Fix:**
+27. **Galla Screen Denomination Logic Fix:**
     *   Corrected logic to ensure debit transactions appropriately reduce the net sum of declared denominations.
     *   Ensured "Total Value from Declared Denominations" reflects this net value.
     *   Bundle/change breakdown uses non-negative quantities for display.
@@ -143,7 +147,7 @@ Finalizing UI refinements and ensuring application stability.
     *   Description groups sorted by amount (highest to lowest), with empty descriptions labeled as "Orphan" at bottom.
     *   Month-based pagination (3 months per page) with Previous/Next controls.
     *   No interactive elements - pure static information display.
-    *   Added "Month" link to Navbar (after Summary).
+    *   Added "Month" link to Navbar (after Galla).
     *   Fixed Svelte cyclical dependency issue in reactive declarations.
     *   Fixed transaction type mismatch (changed 'credit'/'debit' to 'add'/'subtract').
     *   Successfully deployed to production.

@@ -67,7 +67,7 @@
         <em>For each transaction, optionally record quantities of ₹500, ₹200, and ₹100 notes with auto-calculation and validation. Benefit: Perfect for cash-heavy businesses to understand cash composition.</em>
       </li>
       <li>
-        <strong>Insightful Summary Screen:</strong>
+        <strong>Insightful Galla Screen:</strong>
         <em>View total declared denomination value, and a breakdown into "Bundles" and "Change." Benefit: Clear picture of your cash structure.</em>
       </li>
       <li>

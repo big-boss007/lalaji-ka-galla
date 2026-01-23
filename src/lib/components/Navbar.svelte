@@ -37,7 +37,7 @@
   </button>
   <ul class="nav-links" class:open={menuOpen}>
     <li><a href="/" class:active={$page.url.pathname === '/'} on:click={() => menuOpen = false}>Home</a></li>
-    <li><a href="/summary" class:active={$page.url.pathname === '/summary'} on:click={() => menuOpen = false}>Summary</a></li>
+    <li><a href="/galla" class:active={$page.url.pathname === '/galla'} on:click={() => menuOpen = false}>Galla</a></li>
     <li><a href="/month" class:active={$page.url.pathname === '/month'} on:click={() => menuOpen = false}>Month</a></li>
     <li><a href="/modify-entries" class:active={$page.url.pathname === '/modify-entries'} on:click={() => menuOpen = false}>Modify Entries</a></li>
     <li><a href="/diagnostics" class:active={$page.url.pathname === '/diagnostics'} on:click={() => menuOpen = false}>Diagnostics</a></li>
