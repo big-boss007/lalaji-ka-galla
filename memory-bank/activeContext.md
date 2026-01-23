@@ -148,20 +148,42 @@ Finalizing UI refinements and ensuring application stability.
     *   Fixed transaction type mismatch (changed 'credit'/'debit' to 'add'/'subtract').
     *   Successfully deployed to production.
 31. **Categories Feature Implemented:**
-    *   Created 8 fixed categories: Food, Transport, Income, Entertainment, Healthcare, Shopping, Utilities, Misc.
-    *   Created `categories.js` constant with predefined categories (emoji, color).
-    *   Created `categorySuggestions.js` utility for keyword-based category suggestions.
-    *   Created `categoryGrouping.js` utility for category-based grouping in Month screen.
-    *   Created `CategoryChips.svelte` component for category selection (horizontal chips with tap interaction).
-    *   Added Category field to TransactionForm on Home screen with AI/ML suggestions (highlighted chip on blur).
+    *   Created 8 fixed categories with preset colors and emojis: Food 🍔, Transport 🚗, Income 💰, Entertainment 🎬, Healthcare 🏥, Shopping 🛒, Utilities 📱, Misc 📦.
+    *   Created `src/lib/constants/categories.js` with predefined categories (id, name, emoji, color).
+    *   Created `src/lib/utils/categorySuggestions.js` utility for keyword-based category auto-suggestions (e.g., "lunch" → Food, "uber" → Transport).
+    *   Created `src/lib/utils/categoryGrouping.js` utility for category-based grouping in Month screen.
+    *   Created `src/lib/components/CategoryChips.svelte` component for category selection (horizontal scrollable chips with tap interaction).
+    *   Added Category field to TransactionForm on Home screen with AI/ML suggestions (highlighted chip on blur when description is entered).
     *   Added Category field to EditTransactionModal for editing existing transactions.
     *   Updated Month screen with tabs: "By Description" (existing) and "By Category" (new).
-    *   "By Category" view shows transactions grouped by category with same structure as "By Description".
-    *   Updated transactions store to support `categoryId` field.
+    *   "By Category" view groups transactions by category (Credits/Debits → Categories → Totals), sorted by amount.
+    *   Updated transactions store to support `categoryId` field (optional).
     *   Updated Excel export to include "Category" column.
     *   Updated Excel/CSV import to handle category (match by name, skip if not found).
-    *   Category is optional - uncategorized transactions treated as "Misc" in display.
-32. **Next Development Step:**
+    *   Category is optional - uncategorized transactions default to "Misc" in display.
+    *   No category management screen - fixed 8 categories, no user customization.
+32. **Import Data Feature Implemented:**
+    *   Added "Import" button to Modify Entries screen alongside existing "Export" button.
+    *   Supports both Excel (.xlsx) and CSV file formats for import.
+    *   Import behavior: Append to existing transactions (no replace option).
+    *   Created `src/lib/components/ImportProgressModal.svelte` for showing import progress with percentage indicator.
+    *   Created `src/lib/components/ImportSummaryModal.svelte` for pre/post-import summaries.
+    *   Validation: Skips invalid rows, shows summary of valid/invalid counts before and after import.
+    *   Required columns: Date (DD MMM YYYY), Description, Amount, Type (Credit/Debit).
+    *   Optional columns: ₹500 Notes, ₹200 Notes, ₹100 Notes, Category (defaults to 0 if missing).
+    *   Date parsing: Strict DD MMM YYYY format (same as export).
+    *   Type mapping: "Credit" → "add", "Debit" → "subtract".
+    *   Category handling: Match by name (case-insensitive), skip if not found.
+    *   Duplicate detection: None - imports all valid rows.
+    *   Error handling: Shows validation errors, invalid row counts, and file parsing errors.
+    *   Mobile-optimized: Full-width modals, touch-friendly buttons, clear progress indicators.
+    *   Uses existing `xlsx` library for parsing both Excel and CSV files.
+33. **By Category View Fix:**
+    *   Fixed Month screen "By Category" tab not displaying category groups.
+    *   Updated `monthGrouping.js` to preserve raw `transactions` array in month objects for category grouping.
+    *   Fixed template to correctly access `credits.categories` and `debits.categories` arrays.
+    *   Removed nested transaction details from category view for cleaner display (shows category totals only).
+34. **Next Development Step:**
     *   Address missing PWA icons.
     *   Consider any final minor adjustments or documentation updates.
 

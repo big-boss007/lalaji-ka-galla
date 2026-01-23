@@ -1,8 +1,8 @@
 # Project Progress: Lalaji Ka Galla
 
-## Current Status: Categories Feature Complete (Est. 95% Complete)
+## Current Status: Categories & Import Data Features Complete (Est. 98% Complete)
 
-The Memory Bank documentation is established. The "Hello World" SvelteKit application was successfully created and verified. The main project, "Lalaji Ka Galla", has been initialized. Core functionality for the Home Screen and the "Modify Entries" screen (CRUD, Excel download) are implemented. Basic PWA features are set up. Recent work included implementing the Categories feature with AI/ML suggestions and category-based grouping in the Month screen.
+The Memory Bank documentation is established. The "Hello World" SvelteKit application was successfully created and verified. The main project, "Lalaji Ka Galla", has been initialized. Core functionality for the Home Screen and the "Modify Entries" screen (CRUD, Excel export/import) are implemented. Basic PWA features are set up. Recent work included implementing the Categories feature with AI/ML suggestions and category-based grouping in the Month screen, adding Import Data functionality with validation and progress tracking, and fixing the "By Category" view display issues.
 
 ## What Works
 
@@ -89,30 +89,58 @@ The Memory Bank documentation is established. The "Hello World" SvelteKit applic
         *   Fixed transaction type mismatch (updated to use 'add'/'subtract' instead of 'credit'/'debit').
         *   Successfully deployed to production repository.
     *   **Implemented Categories Feature:**
-        *   Created 8 fixed categories: Food, Transport, Income, Entertainment, Healthcare, Shopping, Utilities, Misc.
-        *   Created `categories.js` constant with predefined categories (emoji, color).
-        *   Created `categorySuggestions.js` utility for keyword-based category suggestions.
-        *   Created `categoryGrouping.js` utility for category-based grouping in Month screen.
-        *   Created `CategoryChips.svelte` component for category selection (horizontal chips with tap interaction).
+        *   Created 8 fixed categories with preset colors and emojis: Food 🍔, Transport 🚗, Income 💰, Entertainment 🎬, Healthcare 🏥, Shopping 🛒, Utilities 📱, Misc 📦.
+        *   Created `src/lib/constants/categories.js` constant with predefined categories (id, name, emoji, color).
+        *   Created `src/lib/utils/categorySuggestions.js` utility for keyword-based category auto-suggestions.
+        *   Created `src/lib/utils/categoryGrouping.js` utility for category-based grouping in Month screen.
+        *   Created `src/lib/components/CategoryChips.svelte` component for category selection (horizontal scrollable chips).
         *   Added Category field to TransactionForm on Home screen with AI/ML suggestions (highlighted chip on blur).
         *   Added Category field to EditTransactionModal for editing existing transactions.
         *   Updated Month screen with tabs: "By Description" (existing) and "By Category" (new).
-        *   "By Category" view shows transactions grouped by category with same structure as "By Description".
-        *   Updated transactions store to support `categoryId` field.
+        *   "By Category" view groups transactions by category (Credits/Debits → Categories → Totals), sorted by amount.
+        *   Updated transactions store to support `categoryId` field (optional).
         *   Updated Excel export to include "Category" column.
-        *   Updated Excel/CSV import to handle category (match by name, skip if not found).
-        *   Category is optional - uncategorized transactions treated as "Misc" in display.
+        *   Category handling in import: Match by name (case-insensitive), skip if not found.
+        *   Category is optional - uncategorized transactions default to "Misc" in display.
+        *   No category management screen - fixed 8 categories only.
+    *   **Implemented Import Data Feature:**
+        *   Added "Import" button to Modify Entries screen (renamed "Download as Excel" to "Export").
+        *   Supports both Excel (.xlsx) and CSV file formats for import.
+        *   Import behavior: Append to existing transactions (no data loss).
+        *   Created `src/lib/components/ImportProgressModal.svelte` for progress tracking with percentage indicator.
+        *   Created `src/lib/components/ImportSummaryModal.svelte` for pre/post-import summaries.
+        *   Validation: Skips invalid rows, shows counts of valid/invalid rows before and after import.
+        *   Required columns: Date (DD MMM YYYY), Description, Amount, Type (Credit/Debit).
+        *   Optional columns: Denomination columns (₹500/₹200/₹100 Notes), Category (defaults to 0 or Misc if missing).
+        *   Date parsing: Strict DD MMM YYYY format matching export format.
+        *   Type mapping: "Credit" → "add", "Debit" → "subtract".
+        *   Category matching: By name (case-insensitive), skip if not found in predefined categories.
+        *   No duplicate detection - imports all valid rows.
+        *   Error handling: File format validation, parsing errors, invalid row reporting.
+        *   Mobile-optimized: Full-width modals on small screens, touch-friendly buttons, clear progress display.
+        *   Uses existing `xlsx` library for parsing both formats.
+    *   **Fixed By Category View:**
+        *   Fixed Month screen "By Category" tab not displaying category groups.
+        *   Updated `src/lib/utils/monthGrouping.js` to preserve raw `transactions` array in month objects.
+        *   Fixed template in `src/routes/month/+page.svelte` to correctly access `credits.categories` and `debits.categories` arrays.
+        *   Removed nested transaction details from category view (shows category totals only).
 
-## What's Left to Build (High-Level Overview) - At this reverted state
+## What's Left to Build (High-Level Overview)
 
 1.  **Main "Lalaji Ka Galla" PWA - Final Polish:**
     *   **PWA Enhancements:**
         *   Add actual icon files to `static/icons/` and update `manifest.webmanifest`.
     *   **Final Documentation Review:**
         *   Ensure all Memory Bank documents are consistent and up-to-date.
+    *   **Optional Future Enhancements:**
+        *   Custom category creation/editing (beyond fixed 8 categories).
+        *   Advanced analytics and spending insights.
+        *   Batch undo for imports.
+        *   Import history/log.
+        *   Duplicate detection options for imports.
 
 ## Known Issues / Blockers
-*   PWA icons are missing (Next immediate task).
+*   PWA icons are missing (cosmetic - app is fully functional).
 
 ## Evolution of Project Decisions
 *   (Standard entries about framework choice, Hello World, Memory Bank...)
