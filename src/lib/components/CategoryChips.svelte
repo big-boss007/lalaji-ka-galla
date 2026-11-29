@@ -1,116 +1,122 @@
 <script>
   import { createEventDispatcher } from 'svelte';
-  import { DEFAULT_CATEGORIES } from '$lib/constants/categories.js';
+  import { DEFAULT_CATEGORIES, getCategoryById } from '$lib/constants/categories.js';
 
+  /** @type {string | null} */
   export let selectedCategoryId = null;
+  /** @type {string | null} */
   export let suggestedCategoryId = null;
 
   const dispatch = createEventDispatcher();
 
+  /** @param {string} categoryId */
   function handleCategorySelect(categoryId) {
     selectedCategoryId = categoryId === selectedCategoryId ? null : categoryId;
     dispatch('select', { categoryId: selectedCategoryId });
   }
+
+  $: selectedName = getCategoryById(selectedCategoryId)?.name;
+  $: suggestedName = suggestedCategoryId !== selectedCategoryId ? getCategoryById(suggestedCategoryId)?.name : null;
 </script>
 
-<div class="category-section">
-  <label class="category-label">Category</label>
-  <div class="category-chips-container">
-    {#each DEFAULT_CATEGORIES as category}
+<div class="category-section" role="group" aria-label="Category">
+  <span class="lbl">Category</span>
+  <div class="stamps">
+    {#each DEFAULT_CATEGORIES as category (category.id)}
       <button
-        class="category-chip"
+        type="button"
+        class="stamp-btn"
         class:selected={selectedCategoryId === category.id}
-        class:suggested={suggestedCategoryId === category.id}
-        on:click={() => handleCategorySelect(category.id)}
-        aria-label={`Select ${category.name}`}
+        class:suggested={suggestedCategoryId === category.id && selectedCategoryId !== category.id}
+        aria-pressed={selectedCategoryId === category.id}
+        aria-label={category.name}
         title={category.name}
+        on:click={() => handleCategorySelect(category.id)}
       >
-        <span class="chip-emoji">{category.emoji}</span>
-        <span class="chip-name">{category.name}</span>
+        <span class="stamp" aria-hidden="true">{category.name[0]}</span>
+        <span class="name">{category.name}</span>
       </button>
     {/each}
   </div>
+  {#if selectedName || suggestedName}
+    <p class="gloss status">
+      {#if selectedName}{selectedName} selected{/if}{#if selectedName && suggestedName} · {/if}{#if suggestedName}{suggestedName} suggested, tap to use{/if}
+    </p>
+  {/if}
 </div>
 
 <style>
   .category-section {
-    margin-bottom: 16px;
+    margin-bottom: 12px;
   }
 
-  .category-label {
-    display: block;
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: #666;
-    margin-bottom: 8px;
-  }
-
-  .category-chips-container {
+  .stamps {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 4px 0;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 6px 2px 2px;
+    margin: 0 -2px;
+    scrollbar-width: none;
   }
 
-  .category-chip {
+  .stamps::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stamp-btn {
+    flex: none;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding: 8px 12px;
-    background: #f5f5f7;
-    border: 2px solid transparent;
-    border-radius: 20px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    font-size: 0.85rem;
-    color: #333;
-    white-space: nowrap;
+    gap: 3px;
+    width: 58px;
+    padding: 2px 0;
+    background: none;
+    border: 0;
+    color: var(--ink-2);
   }
 
-  .category-chip:hover {
-    background: #e8e8ea;
-  }
-
-  .category-chip.selected {
-    background: #e8f4fd;
-    border-color: #007bff;
-    color: #007bff;
-  }
-
-  .category-chip.suggested {
-    background: #fff8e1;
-    border-color: #ffc107;
-    box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.2);
-  }
-
-  .category-chip.suggested.selected {
-    background: #fff3cd;
-    border-color: #ffc107;
-    box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.3);
-  }
-
-  .chip-emoji {
-    font-size: 1rem;
+  .stamp {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-size: 17px;
     line-height: 1;
   }
 
-  .chip-name {
-    font-size: 0.85rem;
-    font-weight: 500;
+  .name {
+    font-size: 12px;
+    line-height: 1.1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  @media (max-width: 400px) {
-    .category-chips-container {
-      gap: 6px;
-    }
+  .selected {
+    color: var(--cloth);
+  }
 
-    .category-chip {
-      padding: 6px 10px;
-      font-size: 0.8rem;
-    }
+  .selected .stamp {
+    background: var(--cloth);
+    border-color: var(--cloth);
+    color: var(--cloth-text);
+  }
 
-    .chip-name {
-      font-size: 0.8rem;
-    }
+  .selected .name {
+    font-weight: 600;
+  }
+
+  .suggested .stamp {
+    outline: 2px dashed var(--cloth);
+    outline-offset: 2px;
+  }
+
+  .status {
+    margin: 4px 0 0;
   }
 </style>

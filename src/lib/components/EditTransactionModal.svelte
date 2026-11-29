@@ -3,6 +3,8 @@
   import { transactions } from '$lib/stores/transactions.js';
   import { formatInr } from '$lib/utils/formatInr.js';
   import CategoryChips from './CategoryChips.svelte';
+  import NoteCounters from './NoteCounters.svelte';
+  import Parchi from './Parchi.svelte';
   import { suggestCategory } from '$lib/utils/categorySuggestions.js';
 
   /**
@@ -58,7 +60,7 @@
     } else {
       amountInput = '';
     }
-    autoCalculateDenominations(initialNumericAmount);
+    validateDenominations(); // keep the notes saved on the entry
 
   } else {
     amountInput = '';
@@ -157,6 +159,10 @@
       if(remainingAmount < 0) remainingAmount = 0;
       d100 = fixedQty;
     } else {
+      if (totalAmount % 100 !== 0) { // can't be made from ₹500/200/100 notes
+        denom500Qty = ''; denom200Qty = ''; denom100Qty = '';
+        validateDenominations(); return;
+      }
       d500 = Math.floor(remainingAmount / 500); remainingAmount %= 500;
       d200 = Math.floor(remainingAmount / 200); remainingAmount %= 200;
       d100 = Math.floor(remainingAmount / 100);
@@ -170,15 +176,16 @@
 
   function validateDenominations() {
     const mainAmount = parseFloat(amountInput.replace(/,/g, '')) || 0;
-    if (mainAmount === 0 && denom500Qty === '' && denom200Qty === '' && denom100Qty === '') {
-      denominationError = ''; return;
+    const noNotes = !(parseInt(String(denom500Qty)) || 0) && !(parseInt(String(denom200Qty)) || 0) && !(parseInt(String(denom100Qty)) || 0);
+    if (noNotes) {
+      denominationError = ''; return; // notes are optional
     }
     const d500Val = (parseInt(String(denom500Qty)) || 0) * 500;
     const d200Val = (parseInt(String(denom200Qty)) || 0) * 200;
     const d100Val = (parseInt(String(denom100Qty)) || 0) * 100;
     const denominationSum = d500Val + d200Val + d100Val;
     if (denominationSum !== mainAmount) {
-      denominationError = `Denominations sum (₹${denominationSum.toLocaleString('en-IN')}) does not match Amount (₹${mainAmount.toLocaleString('en-IN')}).`;
+      denominationError = `Notes add up to ₹${denominationSum.toLocaleString('en-IN')}, but the amount is ₹${mainAmount.toLocaleString('en-IN')}. Change the notes, or clear them to save without notes.`;
     } else {
       denominationError = '';
     }
@@ -258,249 +265,49 @@
 </script>
 
 {#if transactionToEdit}
-<div
-  class="modal-backdrop"
-  on:click|self={closeModal}
-  on:keydown={(e) => e.key === 'Escape' && closeModal()}
-  role="button"
-  tabindex="-1" 
-  aria-label="Close modal"
->
-  <div 
-    class="modal-content" 
-    role="dialog" 
-    aria-labelledby="edit-modal-title" 
-    on:click|stopPropagation 
-    on:keydown={(e) => e.key === 'Escape' && closeModal()}
-    tabindex="0" 
-  >
-    <h3 id="edit-modal-title">Edit Transaction</h3>
-    {#if formError || denominationError}
-      <p class="error-message">{formError || denominationError}</p>
-    {/if}
+  <Parchi title="Edit entry" on:close={closeModal}>
     <form on:submit|preventDefault={handleSubmit}>
-      <div class="form-row">
-        <div class="form-group amount-group">
-          <label for="edit-amount">Amount (INR) <span class="required-asterisk">*</span></label>
-          <input type="text" id="edit-amount" bind:value={amountInput} on:input={formatInputAmount} required />
+      <div class="field-row">
+        <div class="field">
+          <label class="lbl" for="edit-amount">Amount (₹) <span class="required" aria-hidden="true">*</span></label>
+          <input type="text" inputmode="numeric" id="edit-amount" class="amount-input" class:invalid={!!formError && !denominationError} bind:value={amountInput} on:input={formatInputAmount} required />
         </div>
-        <div class="form-group type-group">
-          <label for="edit-type">Type</label>
+        <div class="field">
+          <label class="lbl" for="edit-type">Type</label>
           <select id="edit-type" bind:value={type}>
-            <option value="add">Credit</option>
-            <option value="subtract">Debit</option>
+            <option value="add">+ Jama (Credit)</option>
+            <option value="subtract">− Naam (Debit)</option>
           </select>
         </div>
       </div>
-      <div class="form-group">
-        <label for="edit-date">Date <span class="required-asterisk">*</span></label>
-        <input type="date" id="edit-date" bind:value={date} required />
-      </div>
-      <div class="form-group">
-        <label for="edit-description">Description</label>
-        <input type="text" id="edit-description" bind:value={description} on:input={handleDescriptionInput} />
+      <div class="field-row">
+        <div class="field">
+          <label class="lbl" for="edit-date">Date <span class="required" aria-hidden="true">*</span></label>
+          <input type="date" id="edit-date" bind:value={date} required />
+        </div>
+        <div class="field">
+          <label class="lbl" for="edit-description">Description</label>
+          <input type="text" id="edit-description" bind:value={description} on:input={handleDescriptionInput} />
+        </div>
       </div>
 
       <CategoryChips bind:selectedCategoryId bind:suggestedCategoryId />
 
-      <div class="denominations-section form-group">
-        <h4>Denominations</h4>
-        {#if denominationError && !formError}
-          <p class="error-message denom-error">{denominationError}</p>
-        {/if}
-        <div class="denom-grid">
-          <div class="denom-item">
-            <label for="edit-denom500" class="denom-label">
-              <span>₹500 Notes</span>
-              {#if denom500Qty && denom500Qty !== '0'}
-                <button type="button" on:click={() => resetSpecificDenomination(500)} class="btn-reset-specific-denom" title="Reset ₹500 quantity">↺</button>
-              {/if}
-            </label>
-            <input type="number" id="edit-denom500" bind:value={denom500Qty} on:input={() => handleDenomChange(500)} placeholder="0" min="0" />
-          </div>
-          <div class="denom-item">
-            <label for="edit-denom200" class="denom-label">
-              <span>₹200 Notes</span>
-              {#if denom200Qty && denom200Qty !== '0'}
-                <button type="button" on:click={() => resetSpecificDenomination(200)} class="btn-reset-specific-denom" title="Reset ₹200 quantity">↺</button>
-              {/if}
-            </label>
-            <input type="number" id="edit-denom200" bind:value={denom200Qty} on:input={() => handleDenomChange(200)} placeholder="0" min="0" />
-          </div>
-          <div class="denom-item">
-            <label for="edit-denom100" class="denom-label">
-              <span>₹100 Notes</span>
-              {#if denom100Qty && denom100Qty !== '0'}
-                <button type="button" on:click={() => resetSpecificDenomination(100)} class="btn-reset-specific-denom" title="Reset ₹100 quantity">↺</button>
-              {/if}
-            </label>
-            <input type="number" id="edit-denom100" bind:value={denom100Qty} on:input={() => handleDenomChange(100)} placeholder="0" min="0" />
-          </div>
-        </div>
-      </div>
+      <NoteCounters
+        idPrefix="edit-"
+        bind:d500={denom500Qty}
+        bind:d200={denom200Qty}
+        bind:d100={denom100Qty}
+        error={denominationError}
+        on:change={(e) => handleDenomChange(e.detail)}
+        on:reset={(e) => resetSpecificDenomination(e.detail)}
+      />
 
-      <div class="modal-actions">
-        <button type="submit" class="btn-save">Save Changes</button>
-        <button type="button" class="btn-cancel" on:click={closeModal}>Cancel</button>
-      </div>
+      {#if formError && !denominationError}
+        <p class="errbox" role="alert">{formError}</p>
+      {/if}
+
+      <button type="submit" class="btn btn-primary btn-block" disabled={!!denominationError}>Save changes</button>
     </form>
-  </div>
-</div>
+  </Parchi>
 {/if}
-
-<style>
-  .modal-backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.6);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 1001; 
-  }
-  .modal-content {
-    background-color: white;
-    padding: 25px 20px; /* Reduced horizontal padding */
-    border-radius: 12px; 
-    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-    width: 90%;
-    max-width: 480px; 
-  }
-  .modal-content h3 {
-    margin-top: 0;
-    margin-bottom: 20px;
-    color: #1c1c1e; 
-    font-size: 1.6rem; 
-    text-align: center;
-  }
-
-  .form-row {
-    display: flex;
-    gap: 16px;
-    margin-bottom: 16px; 
-  }
-  .amount-group {
-    flex: 2; 
-    margin-bottom: 0 !important; 
-  }
-  .type-group {
-    flex: 1; 
-    margin-bottom: 0 !important; 
-  }
-
-  .form-group {
-    margin-bottom: 16px;
-  }
-  .form-group label {
-    display: block;
-    margin-bottom: 6px;
-    font-weight: 500; 
-    color: #3c3c43; 
-    font-size: 15px;
-  }
-  /* Inputs and select inherit from app.css */
-
-  .modal-actions {
-    margin-top: 25px;
-    display: flex;
-    justify-content: space-between; /* Changed from flex-end */
-    gap: 12px;
-  }
-  .modal-actions button {
-    padding: 10px 20px; 
-    flex-grow: 1; /* Added to make buttons fluid */
-  }
-  .btn-save {
-    background-color: #34c759; 
-  }
-  .btn-save:hover {
-    background-color: #2aa14a;
-  }
-  .btn-cancel {
-    background-color: #8e8e93; 
-  }
-  .btn-cancel:hover {
-    background-color: #787880;
-  }
-  .error-message {
-    color: #ff3b30; 
-    margin-bottom: 15px;
-    font-size: 0.9rem;
-    text-align: center;
-    padding: 8px;
-    background-color: rgba(255, 59, 48, 0.1);
-    border-radius: 8px;
-  }
-
-  .required-asterisk {
-    color: #ff3b30;
-    margin-left: 2px;
-  }
-  .denominations-section h4 {
-    font-size: 1rem; 
-    font-weight: 500; 
-    color: #3c3c43; 
-    margin-bottom: 10px;
-    padding-bottom: 5px;
-    border-bottom: 1px solid #e5e5ea; 
-  }
-  .denom-grid {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px; 
-    align-items: end; 
-  }
-  .denom-item {
-    flex: 1; 
-    min-width: 0; 
-  }
-  .denom-item label { 
-    font-size: 0.85rem; 
-    color: #6c6c70; 
-    display: block; 
-    margin-bottom: 4px;
-    /* font-size: 0.85rem; /* This rule might be overriding .denom-label if it's more specific or later in cascade */
-    /* color: #6c6c70; */ 
-  }
-  .denom-item .denom-label { /* Increased specificity */
-    display: flex !important; 
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    font-size: 0.75rem; /* Reduced from 0.85rem */
-    color: #6c6c70; 
-  }
-  .denom-item input[type="number"] {
-    text-align: center;
-    padding: 8px; 
-  }
-  .btn-reset-specific-denom {
-    background: none;
-    border: none;
-    color: #007aff; 
-    font-size: 0.9em; 
-    padding: 0 0 0 5px; 
-    margin: 0; 
-    cursor: pointer;
-    line-height: 1; 
-    box-shadow: none;
-    font-weight: normal; 
-  }
-  .btn-reset-specific-denom:hover {
-    color: #005ecb;
-    background: none;
-    box-shadow: none;
-  }
-  .btn-reset-specific-denom:active {
-    transform: none;
-  }
-  .denom-error { 
-    color: #ff3b30;
-    font-size: 0.85rem;
-    margin-top: 8px; 
-    text-align: center; 
-  }
-</style>

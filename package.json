@@ -28,6 +28,8 @@
 		"vitest": "^3.2.4"
 	},
 	"dependencies": {
+		"@fontsource/hind": "^5.3.0",
+		"@fontsource/tiro-devanagari-hindi": "^5.3.0",
 		"xlsx": "^0.18.5"
 	}
 }

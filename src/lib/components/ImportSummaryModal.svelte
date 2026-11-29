@@ -1,347 +1,94 @@
 <script>
   import { createEventDispatcher } from 'svelte';
+  import Parchi from './Parchi.svelte';
 
   export let fileName = '';
   export let totalRows = 0;
   export let validRows = 0;
   export let invalidRows = 0;
   export let completed = false;
+  /** @type {Array<{rowNumber: number, errors: string[]}>} */
   export let invalidRowsWithErrors = [];
 
+  const SHOWN_ERRORS = 10;
   const dispatch = createEventDispatcher();
-
-  function handleConfirm() {
-    dispatch('confirm');
-  }
-
-  function handleCancel() {
-    dispatch('cancel');
-  }
-
-  function handleDone() {
-    dispatch('done');
-  }
-
-  let showAllErrors = false;
+  const entries = (/** @type {number} */ n) => `${n} ${n === 1 ? 'entry' : 'entries'}`;
+  const rows = (/** @type {number} */ n) => `${n} ${n === 1 ? 'row' : 'rows'}`;
 </script>
 
-<div class="modal-overlay" on:click={!completed ? handleCancel : handleDone}>
-  <div class="modal-content" on:click|stopPropagation>
-    <h2 class="modal-title">{completed ? 'Import Complete' : 'Import Summary'}</h2>
+{#if !completed}
+  <Parchi title="Check before import" on:close={() => dispatch('cancel')}>
+    <span class="lbl">{fileName}</span>
+    <div class="stat"><span>Rows in file</span><span class="fig">{totalRows}</span></div>
+    <div class="stat jama"><span>Ready to add</span><span class="fig">{validRows}</span></div>
+    <div class="stat" class:kami={invalidRows > 0}><span>Will be skipped</span><span class="fig">{invalidRows}</span></div>
 
-    {#if !completed}
-      <div class="summary-details">
-        <p class="file-name">File: {fileName}</p>
-        <div class="stats-grid">
-          <div class="stat-item">
-            <span class="stat-label">Total rows:</span>
-            <span class="stat-value">{totalRows}</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">Valid rows:</span>
-            <span class="stat-value valid">{validRows} ✓</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">Invalid rows:</span>
-            <span class="stat-value invalid">{invalidRows} ✗</span>
-          </div>
-        </div>
-
-        {#if invalidRowsWithErrors.length > 0}
-          <div class="errors-section">
-            <div class="errors-header">
-              <span class="errors-title">Invalid Rows Details</span>
-              <button class="btn-toggle-errors" on:click={() => showAllErrors = !showAllErrors}>
-                {showAllErrors ? 'Hide' : 'Show'}
-              </button>
-            </div>
-
-            {#if showAllErrors}
-              <div class="errors-list">
-                {#each invalidRowsWithErrors.slice(0, 10) as invalidRow}
-                  <div class="error-item">
-                    <div class="error-row-number">Row {invalidRow.rowNumber}</div>
-                    <div class="error-messages">
-                      {#each invalidRow.errors as error}
-                        <span class="error-message">• {error}</span>
-                      {/each}
-                    </div>
-                  </div>
-                {/each}
-
-                {#if invalidRowsWithErrors.length > 10}
-                  <div class="more-errors">
-                    ... and {invalidRowsWithErrors.length - 10} more invalid rows
-                  </div>
-                {/if}
-              </div>
-            {/if}
-          </div>
-        {/if}
-      </div>
-      <div class="modal-actions">
-        <button class="btn-cancel" on:click={handleCancel}>Cancel</button>
-        <button
-          class="btn-confirm"
-          on:click={handleConfirm}
-          disabled={validRows === 0}
-        >
-          Import
-        </button>
-      </div>
-    {:else}
-      <div class="summary-details completed">
-        <p class="success-message">✓ Imported {validRows} transactions</p>
-        {#if invalidRows > 0}
-          <p class="warning-message">✗ Skipped {invalidRows} invalid rows</p>
-        {/if}
-      </div>
-      <div class="modal-actions">
-        <button class="btn-done" on:click={handleDone}>Done</button>
-      </div>
+    {#if invalidRowsWithErrors.length > 0}
+      <ul class="errors">
+        {#each invalidRowsWithErrors.slice(0, SHOWN_ERRORS) as row (row.rowNumber)}
+          <li><b>Row {row.rowNumber}</b> · {row.errors.join(', ')}</li>
+        {/each}
+      </ul>
+      {#if invalidRowsWithErrors.length > SHOWN_ERRORS}
+        <p class="gloss">and {rows(invalidRowsWithErrors.length - SHOWN_ERRORS)} more</p>
+      {/if}
     {/if}
-  </div>
-</div>
+
+    <p class="gloss">Entries are added to your khata. Nothing already there is changed.</p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" on:click={() => dispatch('confirm')} disabled={validRows === 0}>
+        {validRows === 0 ? 'Nothing to add' : `Add ${entries(validRows)}`}
+      </button>
+      <button type="button" class="btn btn-outline" on:click={() => dispatch('cancel')}>Cancel</button>
+    </div>
+  </Parchi>
+{:else}
+  <Parchi title="Import done" closeLabel="Close" on:close={() => dispatch('done')}>
+    <div class="stat jama"><span>✓ {entries(validRows)} added</span></div>
+    {#if invalidRows > 0}
+      <div class="stat kami"><span>{rows(invalidRows)} skipped</span></div>
+    {/if}
+    <button type="button" class="btn btn-primary btn-block" on:click={() => dispatch('done')}>Done</button>
+  </Parchi>
+{/if}
 
 <style>
-  .modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    padding: 20px;
-  }
-
-  .modal-content {
-    background: white;
-    border-radius: 12px;
-    padding: 24px;
-    max-width: 500px;
-    width: 100%;
-    max-height: 90vh;
-    overflow-y: auto;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-  }
-
-  .modal-title {
-    margin: 0 0 20px 0;
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: #1c1c1e;
-    text-align: center;
-  }
-
-  .summary-details {
-    margin-bottom: 24px;
-  }
-
-  .summary-details.completed {
-    text-align: center;
-  }
-
-  .file-name {
-    margin: 0 0 16px 0;
-    font-size: 0.9rem;
-    color: #666;
-    word-break: break-all;
-  }
-
-  .stats-grid {
+  .stat {
     display: grid;
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 6px 0;
+    font-size: 16px;
+    border-bottom: 1px solid var(--rule);
   }
 
-  .stat-item {
-    display: flex;
-    justify-content: space-between;
-    padding: 10px 12px;
-    background: #f5f5f7;
-    border-radius: 8px;
+  .stat .fig {
+    font-size: 19px;
   }
 
-  .stat-label {
-    font-size: 0.9rem;
-    color: #666;
+  .errors {
+    list-style: none;
+    margin: 10px 0 6px;
+    padding: 0;
   }
 
-  .stat-value {
-    font-size: 0.9rem;
+  .errors li {
+    font-size: 14px;
+    line-height: 1.35;
+    border-left: 2px solid var(--kami);
+    padding: 3px 0 3px 10px;
+    margin: 6px 0;
+  }
+
+  .errors b {
+    color: var(--kami);
     font-weight: 600;
-    color: #1c1c1e;
   }
 
-  .stat-value.valid {
-    color: #28a745;
+  .gloss {
+    margin: 10px 0 4px;
   }
 
-  .stat-value.invalid {
-    color: #dc3545;
-  }
-
-  .errors-section {
-    margin-top: 20px;
-  }
-
-  .errors-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-  }
-
-  .errors-title {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: #dc3545;
-  }
-
-  .btn-toggle-errors {
-    padding: 4px 12px;
-    font-size: 0.8rem;
-    background-color: #e5e5ea;
-    color: #1c1c1e;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: opacity 0.2s ease;
-  }
-
-  .btn-toggle-errors:hover {
-    opacity: 0.8;
-  }
-
-  .errors-list {
-    background: #fff5f5;
-    border: 1px solid #fed7d7;
-    border-radius: 8px;
-    padding: 12px;
-    max-height: 300px;
-    overflow-y: auto;
-  }
-
-  .error-item {
-    padding: 8px 0;
-    border-bottom: 1px solid #fed7d7;
-  }
-
-  .error-item:last-child {
-    border-bottom: none;
-  }
-
-  .error-row-number {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #c53030;
-    margin-bottom: 4px;
-  }
-
-  .error-messages {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .error-message {
-    font-size: 0.8rem;
-    color: #742a2a;
-    padding-left: 8px;
-  }
-
-  .more-errors {
-    padding: 8px;
-    font-size: 0.85rem;
-    color: #742a2a;
-    text-align: center;
-    font-style: italic;
-  }
-
-  .success-message {
-    margin: 0 0 8px 0;
-    font-size: 1.1rem;
-    color: #28a745;
-    font-weight: 500;
-  }
-
-  .warning-message {
-    margin: 0;
-    font-size: 0.95rem;
-    color: #dc3545;
-  }
-
-  .modal-actions {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-  }
-
-  .btn-cancel,
-  .btn-confirm,
-  .btn-done {
-    padding: 12px 24px;
-    font-size: 1rem;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 500;
-    transition: opacity 0.2s ease;
-    min-width: 100px;
-  }
-
-  .btn-cancel {
-    background-color: #e5e5ea;
-    color: #1c1c1e;
-  }
-
-  .btn-cancel:hover {
-    opacity: 0.8;
-  }
-
-  .btn-confirm {
-    background-color: #28a745;
-    color: white;
-  }
-
-  .btn-confirm:hover:not(:disabled) {
-    opacity: 0.9;
-  }
-
-  .btn-confirm:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .btn-done {
-    background-color: #007bff;
-    color: white;
-  }
-
-  .btn-done:hover {
-    opacity: 0.9;
-  }
-
-  @media (max-width: 480px) {
-    .modal-content {
-      padding: 20px;
-    }
-
-    .modal-title {
-      font-size: 1.3rem;
-    }
-
-    .modal-actions {
-      flex-direction: column;
-    }
-
-    .btn-cancel,
-    .btn-confirm,
-    .btn-done {
-      width: 100%;
-    }
+  .btn-block {
+    margin-top: 14px;
   }
 </style>

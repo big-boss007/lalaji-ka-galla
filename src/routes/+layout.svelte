@@ -1,52 +1,47 @@
 <script>
+  import '@fontsource/hind/400.css';
+  import '@fontsource/hind/500.css';
+  import '@fontsource/hind/600.css';
+  import '@fontsource/tiro-devanagari-hindi/400.css';
+  import '../app.css';
   import Navbar from '$lib/components/Navbar.svelte';
-  import '../app.css'; // Assuming a global stylesheet might be created later or for resets
 </script>
 
 <svelte:head>
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#333333" />
+  <meta name="theme-color" content="#a81d23" />
 </svelte:head>
 
-<Navbar />
-<div class="app-container">
-  <main class="main-content">
+<div class="app-shell">
+  <Navbar />
+  <main class="ledger">
     <slot />
   </main>
 </div>
 
 <style>
-  .app-container {
+  .app-shell {
+    max-width: 600px;
+    margin: 0 auto;
+    min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    min-height: 100vh; /* Restored */
-    /* flex-grow: 1; /* Removed */
-    width: 100%; 
-    max-width: 600px; 
-    margin: 0 auto; 
-    padding: 0 16px; 
+    background: var(--paper);
   }
 
-  .main-content {
-    flex-grow: 1;
-    /* Padding can be added here if needed, or within individual page containers */
+  main {
+    flex: 1;
+    padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px) + 24px);
   }
 
-  /* Basic reset/global styles (can be moved to app.css) */
-  :global(body) {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    line-height: 1.6;
-    background-color: #f0f2f5; /* Consistent background for the entire app */
-    color: #333;
-  }
+  @media (min-width: 601px) {
+    .app-shell {
+      box-shadow: 0 0 0 1px var(--rule), 0 10px 40px rgba(59, 36, 20, 0.12);
+    }
 
-  :global(a) {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  :global(*, *::before, *::after) {
-    box-sizing: border-box;
+    :global(body) {
+      background: #e9dcbd;
+    }
   }
 </style>

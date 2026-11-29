@@ -1,6 +1,8 @@
 <script>
+  import { createEventDispatcher } from 'svelte';
   import { formatInr } from '$lib/utils/formatInr.js';
   import { formatDisplayDate } from '$lib/utils/formatDate.js';
+  import { getCategoryById } from '$lib/constants/categories.js';
 
   /**
    * @typedef {import('$lib/stores/transactions.js').Transaction} Transaction
@@ -9,90 +11,106 @@
   /** @type {Transaction} */
   export let transaction;
 
-  /** @type {number} */
-  export let runningBalance; // To display the balance after this transaction
+  /** Balance after this entry; omit to hide it (e.g. a struck-out entry). @type {number | null} */
+  export let runningBalance = null;
 
-  $: formattedAmount = formatInr(transaction.amount);
-  $: formattedRunningBalance = formatInr(runningBalance);
-  $: amountClass = transaction.type === 'add' ? 'amount-add' : 'amount-subtract';
-  $: amountPrefix = transaction.type === 'add' ? '+' : '-';
+  /** Show Edit / Kaatein (delete) actions. */
+  export let editable = false;
+
+  /** Struck out, waiting for undo. */
+  export let struck = false;
+
+  const dispatch = createEventDispatcher();
+  const thisYear = String(new Date().getFullYear());
+
+  $: isCredit = transaction.type === 'add';
+  $: displayDate = (() => {
+    const full = formatDisplayDate(transaction.date);
+    return full.endsWith(thisYear) ? full.slice(0, -5) : full;
+  })();
+  $: category = getCategoryById(transaction.categoryId);
+  $: notes = [
+    [transaction.denom500, 500],
+    [transaction.denom200, 200],
+    [transaction.denom100, 100]
+  ]
+    .filter(([qty]) => qty)
+    .map(([qty, denom]) => `${qty}×${denom}`)
+    .join(' ');
+  $: meta = [displayDate, category?.name, notes].filter(Boolean).join(' · ');
+  $: balanceSign = runningBalance !== null && runningBalance < 0 ? '−' : '';
 </script>
 
-<li class="transaction-item">
-  <div class="details">
-    <span class="description">{transaction.description || 'Transaction'}</span>
-    <span class="date">{formatDisplayDate(transaction.date)}</span>
-    {#if transaction.denom500 || transaction.denom200 || transaction.denom100}
-      <span class="denominations">
-        {#if transaction.denom500}{transaction.denom500}x₹500{/if}{#if transaction.denom500 && (transaction.denom200 || transaction.denom100)}, {/if}
-        {#if transaction.denom200}{transaction.denom200}x₹200{/if}{#if transaction.denom200 && transaction.denom100}, {/if}
-        {#if transaction.denom100}{transaction.denom100}x₹100{/if}
-      </span>
-    {/if}
-  </div>
-  <div class="amounts">
-    <span class="amount {amountClass}">{amountPrefix}{formattedAmount}</span>
-    <span class="running-balance">₹{formattedRunningBalance}</span>
-  </div>
+<li class="entry" class:struck>
+  <span class="desc">{transaction.description || (isCredit ? 'Jama' : 'Naam')}</span>
+  <span class="amt fig" class:jama={isCredit}>{isCredit ? '+' : '−'}{formatInr(transaction.amount)}</span>
+  <span class="meta">{meta}</span>
+  <span class="bal">{#if runningBalance !== null}{balanceSign}{formatInr(Math.abs(runningBalance))}{/if}</span>
+  {#if editable && !struck}
+    <div class="acts">
+      <button type="button" on:click={() => dispatch('edit', transaction)} aria-label="Edit {transaction.description || 'entry'}">Edit</button>
+      <button type="button" class="kaat" on:click={() => dispatch('delete', transaction)} aria-label="Strike out {transaction.description || 'entry'}">Kaatein</button>
+    </div>
+  {/if}
 </li>
 
 <style>
-  .transaction-item {
+  .entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper);
+    line-height: 1.3;
+  }
+
+  .desc {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  .amt {
+    font-size: 18px;
+    text-align: right;
+  }
+
+  .meta,
+  .bal {
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+
+  .bal {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .acts {
+    grid-column: 1 / -1;
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start; /* Changed from center to flex-start */
-    padding: 12px 15px;
-    border-bottom: 1px solid #f0f0f0;
-    background-color: #fff;
-  }
-
-  .transaction-item:last-child {
-    border-bottom: none;
-  }
-
-  .details {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .description {
-    font-weight: 500;
-    color: #333;
-  }
-
-  .date {
-    font-size: 0.85em;
-    color: #777;
-  }
-  .denominations {
-    font-size: 0.75em;
-    color: #888;
+    gap: 20px;
     margin-top: 2px;
   }
 
-  .amounts {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 4px;
+  .acts button {
+    background: none;
+    border: 0;
+    padding: 6px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
   }
 
-  .amount {
-    font-weight: bold;
-    font-size: 1.1em;
+  .acts .kaat {
+    color: var(--kami);
   }
 
-  .amount-add {
-    color: #28a745; /* Green */
-  }
-
-  .amount-subtract {
-    color: #dc3545; /* Red */
-  }
-
-  .running-balance {
-    font-size: 0.9em;
-    color: #555;
+  .struck .desc,
+  .struck .amt {
+    color: var(--placeholder);
+    text-decoration: line-through;
+    text-decoration-color: var(--kami);
+    text-decoration-thickness: 2px;
   }
 </style>

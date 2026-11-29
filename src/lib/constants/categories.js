@@ -15,9 +15,13 @@ export const DEFAULT_CATEGORIES = [
 ];
 
 /**
+ * @typedef {{ id: string, name: string, emoji: string, color: string }} Category
+ */
+
+/**
  * Get category by ID
- * @param {string} categoryId - The category ID
- * @returns {Object|null} The category object or null if not found
+ * @param {string | null | undefined} categoryId - The category ID
+ * @returns {Category | null} The category object or null if not found
  */
 export function getCategoryById(categoryId) {
   return DEFAULT_CATEGORIES.find(cat => cat.id === categoryId) || null;
@@ -26,7 +30,7 @@ export function getCategoryById(categoryId) {
 /**
  * Get category by name (case-insensitive)
  * @param {string} categoryName - The category name
- * @returns {Object|null} The category object or null if not found
+ * @returns {Category | null} The category object or null if not found
  */
 export function getCategoryByName(categoryName) {
   if (!categoryName) return null;
@@ -37,8 +41,8 @@ export function getCategoryByName(categoryName) {
 
 /**
  * Get the "Misc" category (fallback for uncategorized)
- * @returns {Object} The Misc category
+ * @returns {Category} The Misc category
  */
 export function getMiscCategory() {
-  return getCategoryById('cat_misc');
+  return /** @type {Category} */ (getCategoryById('cat_misc'));
 }

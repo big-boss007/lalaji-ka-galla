@@ -1,96 +1,42 @@
 <script>
+  import Parchi from './Parchi.svelte';
+
   export let progress = 0;
+  export let fileName = '';
 </script>
 
-<div class="modal-overlay">
-  <div class="modal-content">
-    <h2 class="modal-title">Importing...</h2>
-
-    <div class="progress-container">
-      <div class="progress-bar">
-        <div class="progress-fill" style="width: {progress}%"></div>
-      </div>
-      <p class="progress-text">{progress}%</p>
-    </div>
-
-    <p class="status-text">Processing transactions...</p>
+<Parchi title="Adding entries…" closable={false}>
+  {#if fileName}<span class="lbl">{fileName}</span>{/if}
+  <div class="ink" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progress} aria-label="Import progress">
+    <i style="width: {progress}%"></i>
   </div>
-</div>
+  <div class="status"><span>Writing to your khata</span><span class="fig">{progress}%</span></div>
+</Parchi>
 
 <style>
-  .modal-overlay {
-    position: fixed;
-    top: 0;
+  .ink {
+    position: relative;
+    height: 3px;
+    background: var(--rule);
+    margin: 18px 0 8px;
+  }
+
+  .ink i {
+    position: absolute;
     left: 0;
-    right: 0;
+    top: 0;
     bottom: 0;
-    background-color: rgba(0, 0, 0, 0.5);
+    background: var(--ink);
+    transition: width 0.15s linear;
+  }
+
+  .status {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    padding: 20px;
+    justify-content: space-between;
+    font-size: 15px;
   }
 
-  .modal-content {
-    background: white;
-    border-radius: 12px;
-    padding: 24px;
-    max-width: 400px;
-    width: 100%;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-  }
-
-  .modal-title {
-    margin: 0 0 24px 0;
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: #1c1c1e;
-    text-align: center;
-  }
-
-  .progress-container {
-    margin-bottom: 20px;
-  }
-
-  .progress-bar {
-    width: 100%;
-    height: 12px;
-    background-color: #e5e5ea;
-    border-radius: 6px;
-    overflow: hidden;
-    margin-bottom: 12px;
-  }
-
-  .progress-fill {
-    height: 100%;
-    background-color: #28a745;
-    border-radius: 6px;
-    transition: width 0.2s ease;
-  }
-
-  .progress-text {
-    margin: 0;
-    font-size: 1.2rem;
-    font-weight: 600;
-    color: #1c1c1e;
-    text-align: center;
-  }
-
-  .status-text {
-    margin: 0;
-    font-size: 0.95rem;
-    color: #666;
-    text-align: center;
-  }
-
-  @media (max-width: 480px) {
-    .modal-content {
-      padding: 20px;
-    }
-
-    .modal-title {
-      font-size: 1.3rem;
-    }
+  .status .fig {
+    font-size: 18px;
   }
 </style>

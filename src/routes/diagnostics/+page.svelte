@@ -1,6 +1,5 @@
 <script>
   import { transactions } from '$lib/stores/transactions.js';
-  import { browser } from '$app/environment';
   import { DEFAULT_CATEGORIES, getMiscCategory } from '$lib/constants/categories.js';
   import { suggestCategory } from '$lib/utils/categorySuggestions.js';
 
@@ -80,19 +79,16 @@
     showFeedback('20 test entries created successfully!');
   }
 
+  let eraseConfirm = '';
+  $: entryCount = $transactions.length;
+  $: canErase = eraseConfirm.trim().toUpperCase() === 'ERASE' && entryCount > 0;
+
   function flushAllData() {
-    if (browser) {
-      if (confirm("Are you sure you want to delete ALL transaction data? This cannot be undone.")) {
-        if (confirm("SECOND CONFIRMATION: Really delete everything? All data will be lost permanently.")) {
-          transactions.deleteAllTransactions();
-          showFeedback('All data has been flushed successfully.');
-        } else {
-          showFeedback('Flush data operation cancelled.', true);
-        }
-      } else {
-        showFeedback('Flush data operation cancelled.', true);
-      }
-    }
+    if (!canErase) return;
+    const erased = entryCount;
+    transactions.deleteAllTransactions();
+    eraseConfirm = '';
+    showFeedback(`${erased} ${erased === 1 ? 'entry' : 'entries'} erased.`);
   }
 </script>
 
@@ -100,109 +96,51 @@
   <title>Diagnostics - Lalaji Ka Galla</title>
 </svelte:head>
 
-<div class="screen-title-container">
-  <h1>Diagnostics</h1>
-</div>
+<p class="gloss intro">Tools for testing the app.</p>
 
-<div class="diagnostics-page-container card">
-  <p>Use these tools for testing and development purposes. Be careful, actions like "Flush All Data" are irreversible.</p>
+{#if feedbackMessage}
+  <p class={messageIsError ? 'errbox' : 'okline'} role="status">{feedbackMessage}</p>
+{/if}
 
-  {#if feedbackMessage}
-    <div class="feedback-message" class:error={messageIsError}>
-      {feedbackMessage}
+<section class="slip">
+  <h2>Test entries</h2>
+  <p class="gloss">Adds 20 sample entries with notes, dated over the last 60 days.</p>
+  <button type="button" class="btn btn-outline btn-block" on:click={createTestData}>Create 20 test entries</button>
+</section>
+
+<form class="slip danger" on:submit|preventDefault={flushAllData}>
+  <h2 class="kami">Erase everything</h2>
+  {#if entryCount > 0}
+    <p class="gloss">Deletes all {entryCount} {entryCount === 1 ? 'entry' : 'entries'} from this phone. This can't be undone, so export them from Khata first.</p>
+    <div class="field">
+      <label class="lbl" for="erase-confirm">Type ERASE to confirm</label>
+      <input type="text" id="erase-confirm" bind:value={eraseConfirm} autocomplete="off" autocapitalize="characters" spellcheck="false" />
     </div>
+    <button type="submit" class="btn btn-danger btn-block" disabled={!canErase}>Erase {entryCount} {entryCount === 1 ? 'entry' : 'entries'}</button>
+  {:else}
+    <p class="gloss">There are no entries on this phone.</p>
   {/if}
-
-  <div class="actions-grid">
-    <div class="action-item">
-      <h3>Create Test Data</h3>
-      <p>Generates 20 sample transaction entries for testing application functionality.</p>
-      <button class="btn" on:click={createTestData}>Create 20 Test Entries</button>
-    </div>
-
-    <div class="action-item">
-      <h3>Flush All Data</h3>
-      <p>Permanently deletes all transaction data stored in the application. This action requires double confirmation.</p>
-      <button class="btn btn-danger" on:click={flushAllData}>Flush All Data</button>
-    </div>
-  </div>
-</div>
+</form>
 
 <style>
-  .screen-title-container {
-    text-align: center; 
-    margin-top: 20px;
-    margin-bottom: 20px; 
+  .intro {
+    margin: 4px 0 12px;
   }
-  .screen-title-container h1 {
-    font-size: 2rem; 
-    color: #1c1c1e;
-    margin: 0; 
-    font-weight: 700;
+
+  .slip {
+    margin-bottom: 16px;
   }
-  .diagnostics-page-container {
-    padding: 20px;
-    line-height: 1.6;
+
+  .slip h2 {
+    font-size: 20px;
+    margin-bottom: 4px;
   }
-  .diagnostics-page-container > p {
-    text-align: center;
-    margin-bottom: 25px;
-    font-size: 0.95rem;
-    color: #555;
+
+  .slip .gloss {
+    margin-bottom: 12px;
   }
-  .actions-grid {
-    display: grid;
-    grid-template-columns: 1fr; /* Stack on small screens */
-    gap: 20px;
-    margin-top: 20px;
-  }
-  @media (min-width: 600px) {
-    .actions-grid {
-      grid-template-columns: 1fr 1fr; /* Side-by-side on larger screens */
-    }
-  }
-  .action-item {
-    border: 1px solid #e5e5ea;
-    padding: 20px;
-    border-radius: 8px;
-    text-align: center;
-    background-color: #f9f9f9;
-  }
-  .action-item h3 {
-    margin-top: 0;
-    margin-bottom: 10px;
-    font-size: 1.2rem;
-    color: #1c1c1e;
-  }
-  .action-item p {
-    font-size: 0.9rem;
-    color: #666;
-    margin-bottom: 15px;
-    min-height: 50px; /* Ensure consistent height for description paragraphs */
-  }
-  .action-item button {
-    width: 100%; /* Make buttons full width of their container */
-  }
-  .btn-danger {
-    background-color: #ff3b30; /* iOS red for destructive actions */
-    color: white;
-  }
-  .btn-danger:hover {
-    background-color: #d92c20;
-  }
-  .feedback-message {
-    padding: 10px 15px;
-    margin-bottom: 20px;
-    border-radius: 4px;
-    text-align: center;
-    font-weight: 500;
-    background-color: #e6f9e6; /* Light green for success */
-    color: #006400; /* Dark green text */
-    border: 1px solid #c3e6cb;
-  }
-  .feedback-message.error {
-    background-color: #f8d7da; /* Light red for error */
-    color: #721c24; /* Dark red text */
-    border: 1px solid #f5c6cb;
+
+  .danger {
+    border-color: var(--kami);
   }
 </style>

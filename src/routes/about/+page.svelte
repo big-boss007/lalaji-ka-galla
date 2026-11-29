@@ -1,5 +1,5 @@
 <script>
-  // No specific script logic needed for this static page yet
+  const year = new Date().getFullYear();
 </script>
 
 <svelte:head>
@@ -7,12 +7,19 @@
   <meta name="description" content="Learn more about Lalaji Ka Galla - your simple pocket digital ledger for cash management." />
 </svelte:head>
 
-<div class="screen-title-container">
-  <h1>About This App</h1>
+<div class="cover">
+  <p class="name" lang="hi">लालाजी का गल्ला</p>
+  <p class="sub">Lalaji Ka Galla · pocket bahi-khata</p>
 </div>
 
-<div class="about-page-container card">
-  <!-- <h2>About Lalaji Ka Galla</h2> Removed -->
+<div class="facts">
+  <div class="row-line"><span>Works offline</span><span class="jama">✓</span></div>
+  <div class="row-line"><span>Data stays on this phone</span><span class="jama">✓</span></div>
+  <div class="row-line"><span>Export to Excel</span><span class="jama">✓</span></div>
+  <div class="row-line"><span>Counts ₹500, ₹200, ₹100 notes</span><span class="jama">✓</span></div>
+</div>
+
+<div class="about">
 
   <section id="introduction">
     <h3>Your Pocket Digital Ledger</h3>
@@ -68,7 +75,7 @@
       </li>
       <li>
         <strong>Insightful Galla Screen:</strong>
-        <em>View total declared denomination value, and a breakdown into "Bundles" and "Change." Benefit: Clear picture of your cash structure.</em>
+        <em>See the notes in your drawer as gaddi (bundles of 100) and khulla (loose notes), and spot any kami (shortfall). Benefit: Clear picture of your cash structure.</em>
       </li>
       <li>
         <strong>Export to Excel:</strong>
@@ -83,8 +90,8 @@
         <em>Installable for an app-like experience with basic offline capabilities. Benefit: Convenient and reliable access.</em>
       </li>
       <li>
-        <strong>Clean & Responsive Design:</strong>
-        <em>User-friendly interface with a shrinking navbar on mobile. Benefit: Pleasant user experience.</em>
+        <strong>Bahi-khata Design:</strong>
+        <em>A ruled ledger page with the words a shopkeeper already uses: Rokad, Jama, Naam, Galla. Benefit: Familiar from the first tap.</em>
       </li>
       <li>
         <strong>Local Data Storage:</strong>
@@ -104,72 +111,61 @@
     </ul>
   </section>
 
-  <footer>
-    <p>&copy; {new Date().getFullYear()} Marwari Solutions Inc</p>
-  </footer>
+  <p class="gloss colophon">Version 0.0.1 · © {year} Marwari Solutions Inc</p>
 </div>
 
 <style>
-  .screen-title-container {
-    text-align: center; 
-    margin-top: 20px;
-    margin-bottom: 20px; 
-  }
-  .screen-title-container h1 {
-    font-size: 2rem; 
-    color: #1c1c1e;
-    margin: 0; 
-    font-weight: 700;
-  }
-  .about-page-container {
-    padding: 20px;
-    /* Uses .card style from app.css for base background/shadow/border-radius */
-    line-height: 1.7; /* Improve readability of paragraphs */
-  }
-  /* Removed .about-page-container h2 rule */
-  section {
-    margin-bottom: 25px; /* Space between sections */
-  }
-  section h3 {
-    font-size: 1.4rem; /* Slightly larger for section titles */
-    color: #1c1c1e;
-    margin-bottom: 12px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid #e5e5ea;
-  }
-  ul {
-    list-style: disc;
-    padding-left: 25px; /* More indentation for lists */
-    margin-top: 0;
-  }
-  li {
-    margin-bottom: 10px; /* Space between list items */
-  }
-  li strong { /* For feature titles or key points */
-    font-weight: 600;
-    color: #000;
-  }
-  li em { /* For benefits or sub-text */
-    display: block; 
-    margin-left: 15px; /* Indent benefit text */
-    font-size: 0.95em;
-    color: #555;
-    margin-top: 3px;
-  }
-  section#features ul { /* Specific styling for features list if needed */
-    list-style: none; /* Remove bullets if using strong/em structure */
-    padding-left: 0;
-  }
-  section#features li {
-    padding-left: 0; /* Reset padding if list-style is none */
+  .cover {
+    margin: -12px -16px 16px -34px;
+    padding: 28px 16px 30px;
+    text-align: center;
+    background: var(--cloth) !important;
+    background-image: var(--cloth-texture) !important;
+    color: var(--cloth-text);
   }
 
-  footer {
-    text-align: center;
-    margin-top: 40px;
-    padding-top: 20px;
-    border-top: 1px solid #e5e5ea;
-    font-size: 0.9em;
-    color: #8e8e93;
+  .name {
+    font-family: var(--font-display);
+    font-size: 34px;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .sub {
+    margin: 4px 0 0;
+    font-size: 15px;
+  }
+
+  .facts {
+    margin-bottom: 20px;
+  }
+
+  .about :global(h3) {
+    font-size: 20px;
+    margin: 22px 0 6px;
+  }
+
+  .about :global(p),
+  .about :global(li) {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .about :global(ul) {
+    padding-left: 18px;
+    margin: 0;
+  }
+
+  .about :global(li) {
+    margin-bottom: 8px;
+  }
+
+  .about :global(em) {
+    font-style: normal;
+    color: var(--ink-2);
+  }
+
+  .colophon {
+    margin-top: 24px;
   }
 </style>
