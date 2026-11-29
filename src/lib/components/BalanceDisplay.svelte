@@ -3,41 +3,26 @@
   import { formatInr } from '$lib/utils/formatInr.js';
 
   /**
-   * Optional balance prop. If provided, this component will display this balance.
-   * Otherwise, it defaults to the global currentBalance store.
+   * Optional balance to show. Defaults to the overall cash balance (Rokad).
    * @type {number | undefined}
    */
   export let balance = undefined;
 
-  // Reactive declaration for the formatted balance
-  let displayBalance;
+  /** Small label above the figure. */
+  export let label = 'Cash balance';
+
   $: displayBalance = balance !== undefined ? balance : $globalCurrentBalance;
-  $: formattedBalance = formatInr(displayBalance);
+  $: sign = displayBalance < 0 ? '−' : '';
 </script>
 
 <div class="balance-display">
-  <span class="currency-symbol">₹</span>
-  <span class="amount">{formattedBalance}</span>
+  <span class="lbl">{label}</span>
+  <span class="big-figure">{sign}₹{formatInr(Math.abs(displayBalance))}</span>
+  <slot />
 </div>
 
 <style>
   .balance-display {
-    font-size: 2.5rem; /* Large font for prominence */
-    font-weight: bold;
-    color: #333; /* Dark grey for good contrast */
-    text-align: center;
-    padding: 20px 0;
-    margin-bottom: 20px;
-    border-bottom: 1px solid #eee; /* Subtle separator */
-  }
-
-  .currency-symbol {
-    margin-right: 5px;
-    font-weight: normal;
-    color: #555;
-  }
-
-  .amount {
-    letter-spacing: 0.5px; /* Slight spacing for readability */
+    padding: 6px 0 10px;
   }
 </style>

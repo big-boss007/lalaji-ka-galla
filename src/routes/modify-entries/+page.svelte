@@ -1,6 +1,9 @@
 <script>
   import { transactions } from '$lib/stores/transactions.js';
-  import AdminTransactionItem from '$lib/components/AdminTransactionItem.svelte';
+  import TransactionItem from '$lib/components/TransactionItem.svelte';
+  import EmptyLedger from '$lib/components/EmptyLedger.svelte';
+  import { withRunningBalance } from '$lib/utils/runningBalance.js';
+  import { onDestroy } from 'svelte';
   import EditTransactionModal from '$lib/components/EditTransactionModal.svelte';
   import ImportSummaryModal from '$lib/components/ImportSummaryModal.svelte';
   import ImportProgressModal from '$lib/components/ImportProgressModal.svelte';
@@ -32,50 +35,45 @@
   let invalidRowsWithErrors = [];
 
   const ITEMS_PER_PAGE = 6;
+  const UNDO_MS = 6000;
   let currentPage = 1;
+  /** Short message shown above the list (export/import problems). */
+  let notice = '';
 
-  // Reactive calculation of all transactions with running balances
-  $: allTransactionsWithRunningBalance = (() => {
-    const reversedTransactions = [...$transactions].reverse(); // Oldest first for calculation
-    let runningBal = 0;
-    const processed = reversedTransactions.map(tx => {
-      if (tx.type === 'add') {
-        runningBal += tx.amount;
-      } else {
-        runningBal -= tx.amount;
-      }
-      return { ...tx, runningBalanceAfter: runningBal };
-    });
-    return processed.reverse(); // Reverse back to newest first for display
-  })();
+  // ---- Strike out with undo -------------------------------------------
+  // A deleted entry stays on the page, struck through, for UNDO_MS; the
+  // delete is only written to the store when that time runs out, when
+  // another entry is struck, or when the user leaves this screen.
+  /** @type {Transaction | null} */
+  let struck = null;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let undoTimer;
 
-  // Reactive calculation for paginated transactions
-  $: paginatedTransactions = (() => {
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    const endIndex = startIndex + ITEMS_PER_PAGE;
-    return allTransactionsWithRunningBalance.slice(startIndex, endIndex);
-  })();
-
-  $: totalPages = Math.ceil(allTransactionsWithRunningBalance.length / ITEMS_PER_PAGE);
-
-  function nextPage() {
-    if (currentPage < totalPages) {
-      currentPage++;
-    }
+  function commitStrike() {
+    clearTimeout(undoTimer);
+    if (struck) transactions.deleteTransaction(struck.id);
+    struck = null;
   }
 
-  function prevPage() {
-    if (currentPage > 1) {
-      currentPage--;
-    }
+  /** @param {CustomEvent<Transaction>} event */
+  function strikeOut(event) {
+    commitStrike();
+    struck = event.detail;
+    undoTimer = setTimeout(commitStrike, UNDO_MS);
   }
 
-  // Reset to page 1 if transactions change significantly
-  $: if ($transactions && currentPage > totalPages && totalPages > 0) {
-    currentPage = totalPages;
-  } else if ($transactions && totalPages === 0) {
-    currentPage = 1;
+  function undoStrike() {
+    clearTimeout(undoTimer);
+    struck = null;
   }
+
+  onDestroy(commitStrike);
+
+  $: entries = withRunningBalance($transactions, struck?.id ?? null);
+  $: liveCount = entries.length - (struck ? 1 : 0);
+  $: totalPages = Math.ceil(entries.length / ITEMS_PER_PAGE);
+  $: if (currentPage > totalPages) currentPage = Math.max(1, totalPages);
+  $: pageEntries = entries.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   /** @param {CustomEvent<Transaction>} event */
   function openEditModal(event) {
@@ -96,9 +94,10 @@
 
     const currentTransactions = get(transactions); 
     if (currentTransactions.length === 0) {
-      alert('No transactions to download.');
+      notice = 'There are no entries to export yet.';
       return;
     }
+    notice = '';
 
     const dataForSheet = currentTransactions.map(/** @param {Transaction} tx */ tx => {
       const category = tx.categoryId ? getCategoryById(tx.categoryId) : null;
@@ -150,16 +149,19 @@
     try {
       const XLSX = await import('xlsx');
       const fileData = await readFileAsBinary(file);
-      const workbook = XLSX.read(fileData, { type: 'binary' });
+      // raw: keep CSV cells as text, so "29 Nov 2026" isn't turned into a date number
+      const workbook = XLSX.read(fileData, { type: 'binary', raw: true });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
       const jsonData = XLSX.utils.sheet_to_json(sheet);
 
       importTotalRows = jsonData.length;
 
       if (importTotalRows === 0) {
-        alert('File is empty');
+        notice = `${file.name} has no rows to import.`;
+        event.target.value = '';
         return;
       }
+      notice = '';
 
       // Validate all rows
       const validationResult = validateAndPrepareRows(jsonData);
@@ -173,7 +175,7 @@
       importCompletedSuccessfully = false;
     } catch (error) {
       console.error('Error parsing file:', error);
-      alert('Could not read file. Please check the file format.');
+      notice = `Couldn't read ${file.name}. Use an .xlsx or .csv file with Date, Description, Amount and Type columns.`;
     }
 
     // Reset file input
@@ -357,42 +359,52 @@
 </script>
 
 <svelte:head>
-  <title>Modify Entries - Lalaji Ka Galla</title>
+  <title>Khata - Lalaji Ka Galla</title>
 </svelte:head>
 
-<div class="screen-title-container">
-  <h1>Modify Entries</h1>
+<div class="tools">
+  <button type="button" class="btn btn-outline" on:click={downloadExcel}>↓ Export .xlsx</button>
+  <button type="button" class="btn btn-outline" on:click={handleImportClick}>↑ Import</button>
+  <input type="file" id="import-file-input" accept=".xlsx,.csv" hidden on:change={handleFileSelect} />
 </div>
 
-<div class="admin-page-container card"> 
-  <h2>All Transactions</h2>
+{#if notice}
+  <p class="errbox" role="alert">{notice}</p>
+{/if}
 
-  {#if allTransactionsWithRunningBalance.length === 0}
-    <p class="no-transactions">No transactions recorded yet.</p>
-  {:else}
-    <ul class="transaction-list-admin">
-      {#each paginatedTransactions as tx (tx.id)}
-        <AdminTransactionItem
-          transaction={tx}
-          runningBalance={tx.runningBalanceAfter}
-          on:edit={openEditModal}
-        />
-      {/each}
-    </ul>
-    {#if totalPages > 1}
-      <div class="pagination-controls">
-        <button class="btn-pagination" on:click={prevPage} disabled={currentPage === 1}>Previous</button>
-        <span>Page {currentPage} of {totalPages}</span>
-        <button class="btn-pagination" on:click={nextPage} disabled={currentPage === totalPages}>Next</button>
-      </div>
-    {/if}
+{#if entries.length === 0}
+  <EmptyLedger title="Khata khaali hai">
+    No entries yet. Add them on the Rokad screen, or import an Excel or CSV file.
+  </EmptyLedger>
+{:else}
+  <h2 class="sec">All entries <small>{liveCount} {liveCount === 1 ? 'entry' : 'entries'}</small></h2>
+  <ul class="entries">
+    {#each pageEntries as tx (tx.id)}
+      <TransactionItem
+        transaction={tx}
+        runningBalance={tx.runningBalanceAfter}
+        editable
+        struck={struck?.id === tx.id}
+        on:edit={openEditModal}
+        on:delete={strikeOut}
+      />
+    {/each}
+  </ul>
+  {#if totalPages > 1}
+    <div class="pager">
+      <button type="button" on:click={() => currentPage--} disabled={currentPage === 1}>‹ Pichhla</button>
+      <b>{currentPage} of {totalPages}</b>
+      <button type="button" on:click={() => currentPage++} disabled={currentPage === totalPages}>Agla ›</button>
+    </div>
   {/if}
-  <div class="export-import-section">
-    <button class="btn-export" on:click={downloadExcel}>Export</button>
-    <button class="btn-import" on:click={handleImportClick}>Import</button>
-    <input type="file" id="import-file-input" accept=".xlsx,.csv" style="display: none;" on:change={handleFileSelect} />
+{/if}
+
+{#if struck}
+  <div class="toast" role="status">
+    <span>Entry struck out · ₹{struck.amount.toLocaleString('en-IN')}</span>
+    <button type="button" on:click={undoStrike}>Undo</button>
   </div>
-</div>
+{/if}
 
 {#if showEditModal && transactionToEdit}
   <EditTransactionModal
@@ -416,108 +428,25 @@
 {/if}
 
 {#if showImportProgress}
-  <ImportProgressModal
-    progress={importProgress}
-  />
+  <ImportProgressModal progress={importProgress} fileName={importFileName} />
 {/if}
 
 <style>
-  .screen-title-container {
-    text-align: center;
-    margin-bottom: 20px; 
-    margin-top: 20px; /* Add some top margin as well */
-  }
-  .screen-title-container h1 {
-    font-size: 2rem; 
-    color: #1c1c1e;
-    margin: 0; 
-    font-weight: 700; /* Make it a bit bolder */
-  }
-  .admin-page-container { /* This already has .card styles from app.css if applied globally */
-    padding: 20px;
-    max-width: 900px; 
-    margin: 0 auto 20px auto; /* Adjust margin to account for screen title */
-    /* background-color: #fff; Already in .card */
-    /* border-radius: 8px; Already in .card */
-    /* box-shadow: 0 2px 10px rgba(0,0,0,0.1); Already in .card */
-  }
-  .admin-page-container h2 { /* Style for "All Transactions" */
-    border-bottom: 1px solid #eee;
-    padding-bottom: 10px;
-    margin-top: 0;
-    margin-bottom: 20px;
-    color: #333;
-  }
-  .transaction-list-admin {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-  .no-transactions {
-    text-align: center;
-    color: #777;
-    padding: 30px 0;
-    font-style: italic;
-  }
-  .pagination-controls {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 20px;
-    padding-top: 15px;
-    border-top: 1px solid #eee;
-  }
-  .btn-pagination {
-    padding: 8px 12px;
-    font-size: 0.9rem;
-  }
-  .btn-pagination:disabled {
-    background-color: #ccc;
-    cursor: not-allowed;
-  }
-  .pagination-controls span {
-    font-size: 0.9rem;
-    color: #555;
-  }
-  .export-import-section {
-    margin-top: 30px;
-    padding-top: 20px;
-    border-top: 1px solid #eee;
-    display: flex;
+  .tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 10px;
-    justify-content: center;
-    flex-wrap: wrap;
+    margin: 4px 0 6px;
   }
-  .btn-export,
-  .btn-import {
-    padding: 10px 20px;
-    font-size: 1rem;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-    min-width: 100px;
+
+  .tools .btn {
+    min-height: 40px;
+    font-size: 15px;
   }
-  .btn-export {
-    background-color: #007bff;
-  }
-  .btn-export:hover {
-    background-color: #0056b3;
-  }
-  .btn-import {
-    background-color: #28a745;
-  }
-  .btn-import:hover {
-    background-color: #218838;
-  }
-  @media (max-width: 400px) {
-    .export-import-section {
-      flex-direction: column;
-    }
-    .btn-export,
-    .btn-import {
-      width: 100%;
-    }
+
+  .entries {
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
 </style>

@@ -4,8 +4,8 @@
   "description": "A simple mobile ledger named Lalaji Ka Galla for tracking INR transactions.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f0f2f5",
-  "theme_color": "#333333",
+  "background_color": "#f4e9cf",
+  "theme_color": "#a81d23",
   "icons": [
     {
       "src": "icons/icon-192x192.png",
